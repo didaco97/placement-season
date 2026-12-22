@@ -192,7 +192,9 @@ function slab(mat, cx, cz, w, d, y, h){
   var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MATS[mat]);
   m.position.set(cx, y + h/2, cz);
   m.receiveShadow = true;
+  m.material.transparent = true;
   scene.add(m);
+  LABELS.push(m);
   return m;
 }
 function prop(mat, x, y, z, w, h, d, action, label){
@@ -269,6 +271,7 @@ function room(mat, x1, z1, x2, z2, door, h, floorMat){
   return { x1:x1, z1:z1, x2:x2, z2:z2, h:h, door:door };
 }
 
+var LABELS = [];
 function signOn(b, text, w){
   var side = b.door.side, at = b.door.at;
   var m = new THREE.Mesh(new THREE.PlaneGeometry(w || 4.4, 1.1),
@@ -282,18 +285,57 @@ function signOn(b, text, w){
   return m;
 }
 
+function boxR(mat, x, y, z, w, h, d, ry, rx){
+  var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  if(ry) m.rotation.y = ry;
+  if(rx) m.rotation.x = rx;
+  m.castShadow = true; m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+var BARK = new THREE.MeshLambertMaterial({ color: 0x6b4a2c });
+var BARK_D = new THREE.MeshLambertMaterial({ color: 0x543a22 });
 function tree(x, z, s){
   s = s || 1;
   var t = Math.random();
-  var dark = t < 0.34 ? 0x27502a : (t < 0.67 ? 0x2f5c2b : 0x35662f);
-  var mid  = t < 0.34 ? 0x316331 : (t < 0.67 ? 0x386b34 : 0x3f7339);
-  var lite = t < 0.34 ? 0x3b7138 : (t < 0.67 ? 0x437a3d : 0x4b8543);
-  var trunkH = (1.5 + (t*0.7)) * s;
-  flatProp(0x6b4a2c, x, 0, z, 0.42*s, trunkH, 0.42*s);
-  leafBox(x, trunkH - 0.2, z, 2.0*s, 0.95*s, 2.0*s, 0.86 + t*0.2);
-  leafBox(x + 0.2, trunkH + 0.62*s, z - 0.14, 1.6*s, 0.9*s, 1.6*s, 0.96 + t*0.2);
-  leafBox(x - 0.12, trunkH + 1.34*s, z + 0.1, 1.05*s, 0.8*s, 1.05*s, 1.06 + t*0.2);
-  if(Math.random() < 0.4) flatProp(0x39692f, x + 1.4*s, 0, z + 0.9*s, 0.7, 0.55, 0.7);
+  var kind = Math.floor(Math.random() * 3);
+  var trunkH = (1.5 + t * 0.75) * s;
+  /* trunk: flared base, tapered upper section */
+  boxR(BARK_D, x, 0.12 * s, z, 0.56 * s, 0.24 * s, 0.56 * s, t * 0.4);
+  boxR(BARK, x, 0.24 * s + trunkH * 0.3, z, 0.40 * s, trunkH * 0.6, 0.40 * s, 0);
+  boxR(BARK, x, 0.24 * s + trunkH * 0.6 + trunkH * 0.2, z, 0.29 * s, trunkH * 0.4, 0.29 * s, 0);
+  /* two branches reaching into the canopy */
+  var by = trunkH * 0.74;
+  boxR(BARK, x + 0.42 * s, by, z + 0.1 * s, 0.75 * s, 0.17 * s, 0.17 * s, 0.5, 0.42);
+  boxR(BARK, x - 0.38 * s, by - 0.22 * s, z + 0.28 * s, 0.66 * s, 0.15 * s, 0.15 * s, -0.9, -0.38);
+  if (kind === 1) {
+    /* wide, spreading */
+    leafBox(x, trunkH - 0.28 * s, z, 2.7 * s, 0.85 * s, 2.7 * s, 0.86 + t * 0.2);
+    leafBox(x + 0.24 * s, trunkH + 0.52 * s, z - 0.18 * s, 2.1 * s, 0.8 * s, 2.1 * s, 0.96 + t * 0.2);
+    leafBox(x - 0.16 * s, trunkH + 1.2 * s, z + 0.14 * s, 1.35 * s, 0.7 * s, 1.35 * s, 1.06 + t * 0.2);
+  } else if (kind === 2) {
+    /* tall, columnar */
+    leafBox(x, trunkH - 0.3 * s, z, 1.7 * s, 1.0 * s, 1.7 * s, 0.86 + t * 0.2);
+    leafBox(x + 0.1 * s, trunkH + 0.66 * s, z - 0.1 * s, 1.7 * s, 1.0 * s, 1.7 * s, 0.96 + t * 0.2);
+    leafBox(x - 0.08 * s, trunkH + 1.62 * s, z + 0.06 * s, 1.2 * s, 0.9 * s, 1.2 * s, 1.06 + t * 0.2);
+    leafBox(x + 0.05 * s, trunkH + 2.36 * s, z, 0.75 * s, 0.6 * s, 0.75 * s, 1.12 + t * 0.2);
+  } else {
+    /* rounded */
+    leafBox(x, trunkH - 0.2, z, 2.0 * s, 0.95 * s, 2.0 * s, 0.86 + t * 0.2);
+    leafBox(x + 0.2 * s, trunkH + 0.62 * s, z - 0.14 * s, 1.6 * s, 0.9 * s, 1.6 * s, 0.96 + t * 0.2);
+    leafBox(x - 0.12 * s, trunkH + 1.34 * s, z + 0.1 * s, 1.05 * s, 0.8 * s, 1.05 * s, 1.06 + t * 0.2);
+  }
+  /* a couple of tufts so the silhouette is not a clean stack of cubes */
+  var tufts = 2 + Math.floor(Math.random() * 2);
+  for (var ti = 0; ti < tufts; ti++) {
+    var ang = Math.random() * Math.PI * 2;
+    var rad = (0.75 + Math.random() * 0.5) * s;
+    var ts = (0.45 + Math.random() * 0.35) * s;
+    leafBox(x + Math.cos(ang) * rad, trunkH + (0.1 + Math.random() * 0.7) * s, z + Math.sin(ang) * rad,
+            ts, ts * 0.8, ts, 0.9 + Math.random() * 0.22);
+  }
+  if (Math.random() < 0.4) flatProp(0x39692f, x + 1.4 * s, 0, z + 0.9 * s, 0.7, 0.55, 0.7);
 }
 var LEAF_MATS = [];
 (function(){
@@ -459,6 +501,7 @@ function person(x, z, yaw, kind, opts){
   g.position.set(x, 0.08, z); g.rotation.y = yaw || 0;
   scene.add(g);
   var nm = opts2.name || '';
+  var bodyMeshes = g.children.slice();
   var tag = null, bubble = null;
   if(nm){
     tag = makeSprite(makeTag(nm), 1.15, 0.216);
@@ -472,7 +515,7 @@ function person(x, z, yaw, kind, opts){
     bubble.visible = false;
     g.add(bubble);
   }
-  npcs.push({ g:g, legs:legs, arms:arms, phase:Math.random()*6.28, path:null,
+  npcs.push({ g:g, legs:legs, arms:arms, body:bodyMeshes, phase:Math.random()*6.28, path:null,
               name:nm, tag:tag, bubble:bubble, bubbleT:0, greet:0,
               backwards:!!opts2.backwards, baseYaw:(yaw||0), moon:0 });
   return g;
@@ -523,14 +566,78 @@ function updateNPCs(dt){
         n.bubble.position.y = 2.46 + (1-sc) * 0.12;
       } else { n.bubble.visible = false; }
     }
-    /* name tag fades in within 15 units */
+    /* keep the camera out of a torso: nudge away, then fade the body at point blank */
+    if(d < 0.72 && d > 0.0001){
+      var push = (0.72 - d) * Math.min(1, dt * 14);
+      var nx = player.x + (dx / d) * push, nz = player.z + (dz / d) * push;
+      if(!collide(nx, nz)){ player.x = nx; player.z = nz; }
+    }
+    if(n.body){
+      var bodyA = d < 0.95 ? 0 : (d < 1.75 ? (d - 0.95) / 0.8 : 1);
+      for(var bi=0; bi<n.body.length; bi++){
+        var bm = n.body[bi];
+        if(!bm.material) continue;
+        if(bodyA < 1 && !bm.material.transparent){ bm.material.transparent = true; }
+        bm.material.opacity = bodyA;
+        bm.visible = bodyA > 0.02;
+      }
+    }
+    /* name tag: fades in with distance, hides point blank, and yields when two tags stack */
     if(n.tag){
       var a = d < 26 ? Math.max(0, Math.min(1, (26 - d) / 6)) : 0;
-      n.tag.material.opacity = a;
-      n.tag.visible = a > 0.02;
+      if(d < 1.5) a = 0;
       var ts = 1 + (1 - Math.min(1, d/26)) * 0.16;
       n.tag.scale.set(1.15*ts, 0.216*ts, 1);
+      n._tagA = a;
+      n._tagD = d;
     }
+  }
+  /* second pass: drop the tag that sits behind another one */
+  var shown = [];
+  var order = npcs.slice().sort(function(p,q){ return (p._tagD||1e9) - (q._tagD||1e9); });
+  for(var oi=0; oi<order.length; oi++){
+    var on = order[oi];
+    if(!on.tag) continue;
+    var alpha = on._tagA || 0;
+    if(alpha > 0.02){
+      var tv = new THREE.Vector3(on.g.position.x, on.g.position.y + 2.1, on.g.position.z);
+      tv.project(camera);
+      var sx = (tv.x * 0.5 + 0.5) * window.innerWidth;
+      var sy = (-tv.y * 0.5 + 0.5) * window.innerHeight;
+      var pxu = window.innerHeight / (2 * (on._tagD || 1) * Math.tan(camera.fov * Math.PI / 360));
+      var wpx = 1.15 * pxu, hpx = Math.max(14, 0.216 * pxu);
+      var rect = { x1:sx - wpx/2, x2:sx + wpx/2, y1:sy - hpx/2, y2:sy + hpx/2 };
+      for(var si=0; si<shown.length; si++){
+        var q2 = shown[si];
+        if(rect.x1 < q2.x2 && rect.x2 > q2.x1 && rect.y1 < q2.y2 && rect.y2 > q2.y1){
+          alpha = Math.min(alpha, 0.12);
+          break;
+        }
+      }
+      if(alpha > 0.5) shown.push(rect);
+    }
+    on.tag.material.opacity = alpha;
+    on.tag.visible = alpha > 0.02;
+  }
+}
+
+/* world labels fade when they would land in the HUD band at the top of the screen */
+function updateLabels(){
+  if(!LABELS.length) return;
+  var band = 104;
+  for(var i=0;i<LABELS.length;i++){
+    var m = LABELS[i];
+    var v = new THREE.Vector3();
+    m.getWorldPosition(v);
+    v.y += 0.4;
+    v.project(camera);
+    var sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+    var sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    var inBand = v.z < 1 && sy < band && sx > 0 && sx < window.innerWidth;
+    var want = inBand ? 0.12 : 1;
+    var cur = m.material.opacity === undefined ? 1 : m.material.opacity;
+    m.material.opacity = cur + (want - cur) * 0.25;
+    m.visible = m.material.opacity > 0.14;
   }
 }
 
@@ -571,7 +678,8 @@ signOn(interview, 'INTERVIEW', 4.6);
   function wallSign(text, x, y, z, rotY, w){
     var m = new THREE.Mesh(new THREE.PlaneGeometry(w || 5.0, 1.15),
       new THREE.MeshBasicMaterial({ map: textTex(text) }));
-    m.position.set(x, y, z); m.rotation.y = rotY; scene.add(m);
+    m.position.set(x, y, z); m.rotation.y = rotY; m.material.transparent = true;
+    scene.add(m); LABELS.push(m);
   }
   wallSign('CLASSROOM', 18.0, 3.65, 11.44, Math.PI, 5.4);
   wallSign('DEPARTMENT', -21.0, 3.65, 11.44, Math.PI, 5.4);
@@ -1283,6 +1391,7 @@ function frame(){
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
   updateTarget();
   updateNPCs(dt);
+  updateLabels();
   renderer.render(scene, camera);
 }
 
@@ -1301,7 +1410,7 @@ el('startBtn').addEventListener('click', function(){
 });
 el('againBtn').addEventListener('click', function(){ location.reload(); });
 
-window.PS3D = { scene:scene, player:player, G:G, state:function(){ return state; }, go:function(x,z,yaw){ player.x=x; player.z=z; if(yaw!==undefined) player.yaw=yaw; }, target:function(){ return currentTarget ? currentTarget.userData.action : null; }, use:useCurrent, set:function(k,v){ G[k]=v; } };
+window.PS3D = { npcs:npcs, scene:scene, player:player, G:G, state:function(){ return state; }, go:function(x,z,yaw){ player.x=x; player.z=z; if(yaw!==undefined) player.yaw=yaw; }, target:function(){ return currentTarget ? currentTarget.userData.action : null; }, use:useCurrent, set:function(k,v){ G[k]=v; } };
 counters();
 frame();
 })();
