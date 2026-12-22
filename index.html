@@ -37,6 +37,11 @@ canvas{display:block}
 #prompt::after{content:'';position:absolute;left:50%;bottom:-6px;width:11px;height:11px;margin-left:-6px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
 #prompt.pop{animation:ppop .17s cubic-bezier(.2,.9,.3,1.35)}
 @keyframes ppop{from{transform:translate(-50%,-100%) scale(.72);opacity:.25}to{transform:translate(-50%,-100%) scale(1);opacity:1}}
+#nameRow{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+#playerName{width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:9px 11px;color:var(--ink);font-size:14px;font-family:inherit;margin-bottom:10px}
+#playerName:focus{outline:none;border-color:#4a6a8f;background:rgba(255,255,255,.1)}
+#hint{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:rgba(12,16,22,.86);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#cfd8e2;z-index:11;opacity:0;transition:opacity .5s ease;pointer-events:none;white-space:nowrap}
+#hint.show{opacity:1}
 #prompt kbd{font-family:var(--mono);background:#e9e5dd;color:#0d1014;border-radius:4px;padding:1px 5px;font-size:11px;margin-right:6px}
 body.touch #prompt kbd{font-size:0;padding:0;margin-right:7px;min-width:34px;height:19px;display:inline-flex;align-items:center;justify-content:center;overflow:visible}
 body.touch #prompt kbd::after{content:'TAP';font-size:9.5px;line-height:1;letter-spacing:.1em;display:block}
@@ -144,6 +149,7 @@ body.touch #touch{display:block}
   </div>
   <div id="cross"></div>
   <div id="prompt"><kbd>E</kbd><span id="promptText">Use</span></div>
+  <div id="hint"></div>
   <div id="notif"><div class="wa"><i></i>WhatsApp &middot; Placement Cell</div><b id="notifTitle"></b><span id="notifBody"></span></div>
   <div id="dialog" class="hidden"><div class="box"><h3 id="dlgTitle"></h3><p id="dlgText"></p><div class="opts" id="dlgOpts"></div></div></div>
   <div id="assess" class="hidden"><div class="card">
@@ -167,6 +173,8 @@ body.touch #touch{display:block}
       <li>On a phone: left thumb to walk, drag the right side to look, tap <b>USE</b>.</li>
       <li>One day. One drive. Do the four things a placement season actually asks of you.</li>
     </ul>
+    <label id="nameRow" for="playerName">Your name, so people can greet you</label>
+    <input id="playerName" type="text" maxlength="14" placeholder="Optional" autocomplete="off" spellcheck="false" />
     <button id="startBtn" type="button">Step out</button>
     <div class="fine">Runs in the browser, no install. Built by Dhiraj Dahale for Larpathon 2026.</div>
   </div></div>
