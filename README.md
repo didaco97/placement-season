@@ -12,7 +12,7 @@
 
 You wake up in your hostel room. Your laptop has a message from the placement cell: the drive is live today. You walk out, down the path, and through the four rooms a drive actually asks you to stand in.
 
-It is about four minutes long. It runs in the browser. It is one static page.
+It is about four minutes long, it runs in the browser, and it is two hand-written files with no build step: `index.html` and `game.js`.
 
 ## The joke
 
