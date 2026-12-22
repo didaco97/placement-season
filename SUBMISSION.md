@@ -54,13 +54,13 @@ The end screen does not flatter you. It keeps the counters you earned and names 
 
 ### How I made it
 
-The campus is a small voxel build: one hostel block, a path, a placement cell, a classroom, a department office and an interview room, all box geometry with pixel textures drawn on a canvas at runtime, so nothing is downloaded. Three.js r128 (MIT) is inlined into the single HTML file so the page works offline once it loads. The whole game is hand-written JavaScript: player movement, box collision, the interaction check that asks what you are facing, the five-question assessment with its timer, the three-question interview, and the end-screen logic.
+The campus is a small voxel build: one hostel block, a path, a placement cell, a classroom, a department office and an interview room, all box geometry with pixel textures drawn on a canvas at runtime, so nothing is downloaded. Three.js r128 (MIT) is loaded from a CDN with fallbacks on first load, so the page needs a connection the first time it opens; the game itself is two hand-written files, index.html and game.js. The whole game is hand-written JavaScript: player movement, box collision, the interaction check that asks what you are facing, the five-question assessment with its timer, the three-question interview, and the end-screen logic.
 
 ### How the puzzles are checked
 
 There are no puzzles, and I would rather say that than dress one up.
 
-The game has five assessment questions and three interview questions. Both sets are fixed in the source, and each answer is checked against a fixed correct option in plain JavaScript in the page. Nothing is generated at runtime and nothing is graded by a model. You can read the answers in `index.html` yourself.
+The game has five assessment questions and three interview questions. Both sets are fixed in the source, and each answer is checked against a fixed correct option in plain JavaScript in the page. Nothing is generated at runtime and nothing is graded by a model. You can read the answers in `game.js` yourself.
 
 Scoring is equally plain. Three counters stay on screen the whole run: Applied, Test, Signed. You make it through the drive when you applied, scored 3 or more out of 5 on the assessment, got the form signed, and scored 2 or more out of 3 in the interview. Anything short of that ends the day with the missing step named.
 
