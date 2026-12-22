@@ -921,6 +921,16 @@ Object.keys(blockSets).forEach(function(mat){
       g.fillStyle = '#e6f0f6';
       g.fillText(r.label, cx, cy);
     });
+    /* objective waypoint */
+    if(WAYPOINT && state !== 'start'){
+      var wx = mx(WAYPOINT.x), wy = my(WAYPOINT.z);
+      var pulse = 0.55 + 0.45 * Math.sin(Date.now() / 320);
+      g.beginPath(); g.arc(wx, wy, 7 + pulse * 4, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(245,184,67,' + (0.35 + pulse * 0.45).toFixed(2) + ')';
+      g.lineWidth = 3; g.stroke();
+      g.beginPath(); g.arc(wx, wy, 4, 0, Math.PI * 2);
+      g.fillStyle = '#f5b843'; g.fill();
+    }
     /* player */
     var px = mx(player.x), py = my(player.z);
     var fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
@@ -948,6 +958,7 @@ Object.keys(blockSets).forEach(function(mat){
 })();
 
 /* ================= player ================= */
+var WAYPOINT = null;
 var player = { x: -21.0, z: 0.4, y: 1.62, yaw: Math.PI, pitch: -0.05, r: 0.34 };
 var keys = {};
 var state = 'start';
@@ -1041,7 +1052,10 @@ document.getElementById('prompt').addEventListener('click', function(){ if(state
 var el = function(id){ return document.getElementById(id); };
 var G = { applied:false, signedIn:false, test:null, signed:false, interview:null, laptop:false, interviewed:false };
 
-function setObjective(text){ el('objText').textContent = text; }
+function setObjective(text, tx, tz){
+  el('objText').textContent = text;
+  WAYPOINT = (tx === undefined || tx === null) ? null : { x:tx, z:tz };
+}
 function counters(){
   el('cntApply').querySelector('b').textContent = G.applied ? '1' : '0';
   el('cntApply').classList.toggle('on', G.applied);
@@ -1069,11 +1083,17 @@ function placePrompt(mesh){
   p.style.left = Math.round(x) + 'px';
   p.style.top = Math.round(y) + 'px';
 }
-function showHint(text){
+function showStartHint(text, ms){
+  var h = el('hint');
+  if(!h) return;
+  h.textContent = text; h.classList.add('show');
+  setTimeout(function(){ h.classList.remove('show'); }, ms || 6000);
+}
+function showHint(text, ms){
   var p = el('prompt'); el('promptText').textContent = text;
   p.style.left = '50%'; p.style.top = '76%';
   p.style.display = 'block';
-  clearTimeout(hintTimer); hintTimer = setTimeout(function(){ if(!currentTarget) p.style.display = 'none'; }, 1800);
+  clearTimeout(hintTimer); hintTimer = setTimeout(function(){ if(!currentTarget) p.style.display = 'none'; }, ms || 1800);
 }
 function notify(title, body){
   el('notifTitle').textContent = title; el('notifBody').textContent = body;
@@ -1160,7 +1180,7 @@ function useLaptop(){
       closeDialog();
       setTimeout(function(){
         notify('Campus drive is live', 'TCS NQT at 11:00 in the classroom. Apply at the placement cell before 1 PM.');
-        setObjective('Walk to the placement cell and sign the register.');
+        setObjective('Walk to the placement cell and sign the register.', 16.2, 2.5);
       }, 300);
     }}
   ]);
@@ -1177,7 +1197,7 @@ function useSignin(){
   G.signedIn = true; counters();
   showDialog('Signed in', 'Name, roll number, branch. The coordinator ticks you off without looking up.', [
     {label:'Go to the terminal', cls:'good', fn:function(){
-      closeDialog(); setObjective('Apply at the terminal before 1 PM.');
+      closeDialog(); setObjective('Apply at the terminal before 1 PM.', 18.6, 2.6);
     }}
   ]);
 }
@@ -1193,7 +1213,7 @@ function useApply(){
   G.applied = true; counters();
   showDialog('Application submitted', 'TCS NQT. One form, four fields, and a wait you cannot shorten. The assessment opens in the classroom at 11:00.', [
     {label:'Walk to the classroom', cls:'good', fn:function(){
-      closeDialog(); setObjective('Sit the assessment in the classroom.');
+      closeDialog(); setObjective('Sit the assessment in the classroom.', 18.6, 18.5);
     }}
   ]);
 }
@@ -1220,7 +1240,7 @@ function useProf(){
   showDialog('Professor', '"Placement form? Which company, and what did you score?"', [
     {label:'"TCS NQT, ' + (G.test) + ' out of 5. Attendance attached."', cls:'good', fn:function(){
       G.signed = true; counters(); closeDialog();
-      setObjective('Walk to the interview room.');
+      setObjective('Walk to the interview room.', -1.0, 43.8);
       setTimeout(function(){ notify('Form signed', 'The professor signs without looking up. Interview room, end of the path.'); }, 400);
     }},
     {label:'"I do not remember the score."', cls:'bad', fn:function(){
@@ -1289,7 +1309,7 @@ function finishAssessment(){
   if(G.test === null){ G.test = A.score; }
   state = 'play';
   counters();
-  setObjective('Take the attendance form to the department office.');
+  setObjective('Take the attendance form to the department office.', -21.0, 13.2);
   showDialog('Assessment submitted', 'You scored ' + A.score + ' out of 5. The screen closes before you can read the breakdown. The department office needs the attendance form signed.', [
     {label:'Walk to the department office', cls:'good', fn: closeDialog}
   ]);
@@ -1428,12 +1448,13 @@ el('startBtn').addEventListener('click', function(){
   el('start').classList.add('hidden');
   state = 'play';
   counters();
-  setObjective('Check your laptop in the hostel room.');
+  setObjective('Check your laptop in the hostel room.', -21.0, 0.4);
+  showStartHint(isTouch ? 'Left thumb to walk, drag to look, tap USE' : 'WASD to walk, mouse to look, E to use', 6500);
   if(!isTouch) canvas.requestPointerLock();
 });
 el('againBtn').addEventListener('click', function(){ location.reload(); });
 
-window.PS3D = { colliders:colliders, collide:collide, collideZ:collideZ, npcs:npcs, scene:scene, player:player, G:G, state:function(){ return state; }, go:function(x,z,yaw){ player.x=x; player.z=z; if(yaw!==undefined) player.yaw=yaw; }, target:function(){ return currentTarget ? currentTarget.userData.action : null; }, use:useCurrent, set:function(k,v){ G[k]=v; } };
+window.PS3D = { npcs:npcs, scene:scene, player:player, G:G, state:function(){ return state; }, go:function(x,z,yaw){ player.x=x; player.z=z; if(yaw!==undefined) player.yaw=yaw; }, target:function(){ return currentTarget ? currentTarget.userData.action : null; }, use:useCurrent, set:function(k,v){ G[k]=v; } };
 counters();
 frame();
 })();
