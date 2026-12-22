@@ -42,7 +42,7 @@ All five files sit in the root of the repo next to `index.html`.
 
 Placement Season is a first-person voxel game about one morning of an engineering campus placement drive. You wake up in your hostel room, your laptop lights up with a WhatsApp message from the placement cell, and the drive is live today. From there you walk the campus and do the four things a drive actually asks of you: apply at the placement cell, sit the assessment in the classroom, get your attendance form signed at the department office, and face the panel in the interview room.
 
-It is one static `index.html`. No build step, no install, no network calls at runtime. WASD and the mouse on a laptop; on a phone, a thumbstick on the left and drag to look on the right. About four minutes to walk the whole day.
+It is two hand-written files, `index.html` and `game.js`. No build step, no install, no network calls at runtime. WASD and the mouse on a laptop; on a phone, a thumbstick on the left and drag to look on the right. About four minutes to walk the whole day.
 
 ### The twist
 
