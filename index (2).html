@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Placement Season</title>
+<meta name="description" content="A short game about one day in an engineering placement season. Clear roles before their deadlines, sit assessments before they close, and keep your morale above zero." />
+<meta name="theme-color" content="#0d1014" />
+<style>
+:root{
+  --bg:#0d1014; --panel:#151a21; --panel-2:#1a212b; --line:#273040;
+  --ink:#e9e5dd; --muted:#8d97a6; --green:#6ee7a8; --amber:#f5b843;
+  --red:#ef5f52; --violet:#8f8df2;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--ink); font-family:var(--sans); overflow:hidden;
+  background: radial-gradient(1100px 620px at 50% -12%, #1b2431 0%, rgba(27,36,49,0) 62%), var(--bg);
+  -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+}
+#app{position:relative; height:100dvh; width:100%; max-width:560px; margin:0 auto; overflow:hidden}
+.screen{position:absolute; inset:0; display:flex; flex-direction:column; padding:20px 16px calc(16px + env(safe-area-inset-bottom)); overflow:hidden}
+.hidden{display:none !important}
+button{font-family:inherit; color:inherit; border:0; background:none; cursor:pointer}
+
+/* ---------- start ---------- */
+#start{justify-content:center; gap:18px}
+.kicker{font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted)}
+h1{font-family:var(--serif); font-weight:400; font-size:clamp(34px,11vw,52px); line-height:1.02; margin:0; letter-spacing:-.01em}
+h1 em{font-style:italic; color:var(--amber)}
+.lede{margin:0; font-size:15px; line-height:1.5; color:#c8c2b6; max-width:42ch}
+.rules{list-style:none; margin:4px 0 0; padding:0; display:grid; gap:9px}
+.rules li{display:grid; grid-template-columns:18px 1fr; gap:9px; font-size:13.5px; line-height:1.45; color:#b9b3a7}
+.rules b{color:var(--ink); font-weight:600}
+.dot{width:6px; height:6px; border-radius:99px; margin-top:7px; background:var(--amber)}
+.dot.g{background:var(--green)} .dot.r{background:var(--red)} .dot.v{background:var(--violet)}
+.primary{
+  margin-top:6px; width:100%; padding:16px; border-radius:12px; font-size:16px; font-weight:650;
+  background:var(--ink); color:#0d1014; letter-spacing:.01em; transition:transform .08s ease, filter .15s ease;
+}
+.primary:active{transform:scale(.985); filter:brightness(.94)}
+.fine{font-family:var(--mono); font-size:11px; color:#6f7887; line-height:1.6; margin:0}
+.sig{font-size:12px; color:#6f7887; border-top:1px solid var(--line); padding-top:12px}
+
+/* ---------- hud ---------- */
+#game{padding-top:14px; gap:10px}
+.hud{display:grid; gap:9px}
+.hud-top{display:flex; align-items:flex-end; justify-content:space-between; gap:12px}
+.clock{font-family:var(--mono); font-size:26px; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+.clock small{display:block; font-family:var(--sans); font-size:10px; letter-spacing:.04em; color:var(--muted); margin-top:4px; text-transform:uppercase}
+.goal{display:flex; flex-direction:column; align-items:flex-end; gap:3px}
+.goal > span{display:block; font-size:10px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); white-space:nowrap}
+.goal b{font-family:var(--mono); font-size:22px; font-weight:600; letter-spacing:-.02em; white-space:nowrap}
+.goal b i{font-style:normal; color:var(--muted); font-size:16px}
+.meters{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.meter{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px 10px}
+.mlabel{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin-bottom:6px}
+.mlabel b{font-family:var(--mono); font-size:12px; letter-spacing:0; color:#cfc9bd; font-weight:500}
+.track{height:7px; border-radius:99px; background:#0a0d11; overflow:hidden}
+.track i{display:block; height:100%; width:100%; border-radius:99px; transition:width .22s ease, background .3s ease}
+#energyBar{background:linear-gradient(90deg,#d99b2b,var(--amber))}
+#moraleBar{background:linear-gradient(90deg,#3fae79,var(--green))}
+.meter.low #energyBar{background:linear-gradient(90deg,#c9702a,#e08a3c)}
+.meter.low #moraleBar{background:linear-gradient(90deg,#b8402f,var(--red))}
+.meter.crit{animation:crit 1.1s ease-in-out infinite}
+@keyframes crit{0%,100%{border-color:var(--line)}50%{border-color:#7d2c24}}
+
+/* ---------- queue ---------- */
+.main{flex:1; min-height:0; display:flex; flex-direction:column; gap:9px; overflow:hidden}
+.secthead{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); padding:2px 2px 0}
+.queue{flex:0 1 auto; min-height:0; overflow-y:auto; display:grid; gap:7px; align-content:start; scrollbar-width:none; padding-bottom:2px}
+.queue::-webkit-scrollbar{display:none}
+.role{
+  position:relative; background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line); border-radius:11px; padding:9px 11px 9px 12px;
+  transition:transform .18s ease, opacity .28s ease, border-color .3s ease;
+}
+.role::before{content:""; position:absolute; left:0; top:9px; bottom:9px; width:2px; border-radius:2px; background:#3a4657}
+.role.star::before{background:var(--amber)}
+.rtop{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+.co{font-size:14px; font-weight:640; letter-spacing:-.01em}
+.pay{font-family:var(--mono); font-size:11px; color:var(--muted); white-space:nowrap}
+.rrole{font-size:12px; color:#a8a294; margin-top:1px}
+.rfoot{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:7px}
+.dl{font-family:var(--mono); font-size:11px; color:var(--muted); letter-spacing:-.01em}
+.dl b{color:#cfc9bd; font-weight:500}
+.role.soon .dl b{color:var(--amber)}
+.role.urgent{border-color:#5a3129}
+.role.urgent .dl b{color:var(--red); animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.apply{
+  display:inline-flex; align-items:center; gap:7px; padding:7px 12px; min-height:34px;
+  border-radius:9px; background:#1d2b25; color:var(--green); border:1px solid #2f4a3c;
+  font-size:13px; font-weight:640; transition:transform .07s ease, background .15s ease;
+}
+.apply:active{transform:scale(.96); background:#24382e}
+.apply .cost{font-family:var(--mono); font-size:10.5px; color:#6d8f7d; font-weight:400}
+.apply[disabled]{opacity:.38; pointer-events:none}
+.role.applied{transform:translateX(6px); opacity:0; border-color:#2f4a3c}
+.role.gone{opacity:0; transform:translateX(-8px)}
+.stamp{
+  position:absolute; right:12px; top:50%; transform:translateY(-50%) rotate(-7deg);
+  font-family:var(--mono); font-size:10px; letter-spacing:.14em; color:var(--green);
+  border:1px solid #2f4a3c; border-radius:5px; padding:2px 6px; opacity:0; animation:stamp .5s ease forwards;
+}
+@keyframes stamp{from{opacity:0; transform:translateY(-50%) rotate(-7deg) scale(1.5)}to{opacity:1; transform:translateY(-50%) rotate(-7deg) scale(1)}}
+
+/* ---------- assessment ---------- */
+.assess{
+  border:1px solid #3a3766; border-radius:11px; padding:9px 11px;
+  background:linear-gradient(180deg,#1b1d2c,#161825); position:relative; overflow:hidden;
+}
+.assess::before{content:""; position:absolute; left:0; top:9px; bottom:9px; width:2px; border-radius:2px; background:var(--violet)}
+.assess.hot{border-color:#5d4a8a}
+.atop{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+.aname{font-size:12.5px; font-weight:640; letter-spacing:-.01em; color:#dcd8ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.adet{font-size:11px; color:#8f8fa8; margin-top:2px}
+.abot{display:flex; justify-content:space-between; align-items:center; margin-top:7px; gap:10px}
+.aclock{font-family:var(--mono); font-size:11px; color:#9b98c6}
+.assess.hot .aclock{color:var(--red); animation:pulse .9s ease-in-out infinite}
+.sit{
+  padding:8px 13px; min-height:36px; border-radius:9px; font-size:13px; font-weight:640;
+  background:#2a2850; color:#c9c6ff; border:1px solid #45418a;
+}
+.sit:active{transform:scale(.96)}
+.sit[disabled]{opacity:.4; pointer-events:none}
+.assess.sitting{display:grid; gap:6px}
+.sitbar{margin:1px 0 2px}
+.sitting .lbl{font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:#c9c6ff; text-transform:uppercase}
+.sitbar{height:5px; border-radius:99px; background:#0d0e16; overflow:hidden}
+.sitbar i{display:block; height:100%; width:0%; background:linear-gradient(90deg,#5b57c9,var(--violet)); transition:width .1s linear}
+.blocknote{font-size:11px; color:#8f8fa8}
+
+/* ---------- actions ---------- */
+.actions{display:grid; grid-template-columns:1fr 1fr; gap:9px; padding-top:2px}
+.act{
+  display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left;
+  padding:10px 12px; border-radius:11px; background:var(--panel); border:1px solid var(--line);
+  transition:transform .08s ease, background .15s ease;
+}
+.act:active{transform:scale(.98); background:#1b222c}
+.act b{font-size:13px; font-weight:620}
+.act span{font-family:var(--mono); font-size:10.5px; color:var(--muted)}
+.act[disabled]{opacity:.4; pointer-events:none}
+.foothint{font-family:var(--mono); font-size:10.5px; color:#5f6875; text-align:center; padding-top:6px; line-height:1.5}
+
+/* ---------- toasts / flash ---------- */
+#toasts{position:fixed; left:0; right:0; top:0; display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 12px; pointer-events:none; z-index:40}
+.toast{
+  width:100%; max-width:420px; display:grid; gap:2px; padding:9px 12px; border-radius:10px;
+  background:rgba(20,25,32,.97); border:1px solid var(--line); border-left:3px solid var(--muted);
+  box-shadow:0 12px 30px rgba(0,0,0,.45); animation:tin .22s ease both;
+}
+.toast b{font-size:12.5px; font-weight:640; letter-spacing:-.005em}
+.toast span{font-size:11px; color:var(--muted)}
+.toast.miss{border-left-color:var(--red)} .toast.miss b{color:#ffb3aa}
+.toast.good{border-left-color:var(--green)} .toast.good b{color:#a9f2cc}
+.toast.assess{border-left-color:var(--violet)} .toast.assess b{color:#c9c6ff}
+.toast.out{animation:tout .3s ease forwards}
+@keyframes tin{from{opacity:0; transform:translateY(-12px)}to{opacity:1; transform:none}}
+@keyframes tout{to{opacity:0; transform:translateY(-10px)}}
+#flash{position:fixed; inset:0; pointer-events:none; z-index:30; opacity:0;
+  background:radial-gradient(120% 80% at 50% 0%, rgba(239,95,82,.42), rgba(239,95,82,0) 70%)}
+#flash.on{animation:flash .55s ease-out}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+.plus{position:fixed; z-index:35; font-family:var(--mono); font-size:14px; color:var(--green); pointer-events:none; animation:plus .85s ease-out forwards}
+@keyframes plus{0%{opacity:1; transform:translate(-50%,0)}100%{opacity:0; transform:translate(-50%,-34px)}}
+body.hit .hud{animation:shake .32s ease}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+/* ---------- end ---------- */
+#end{justify-content:center; gap:16px}
+.verdict{font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted)}
+.verdict.win{color:var(--green)} .verdict.lose{color:var(--red)}
+h2{font-family:var(--serif); font-weight:400; font-size:clamp(30px,9vw,42px); line-height:1.06; margin:0; letter-spacing:-.01em}
+.endline{margin:0; font-size:14px; line-height:1.55; color:#c3bdaf}
+.stats{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:2px 0}
+.stat{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 11px}
+.stat span{display:block; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.stat b{font-family:var(--mono); font-size:20px; font-weight:500; letter-spacing:-.02em}
+.stat.bad b{color:var(--red)} .stat.ok b{color:var(--green)}
+/* ---------- ticker + log ---------- */
+.ticker{display:grid; gap:1px; padding:8px 11px; border-radius:10px; background:var(--panel); border:1px solid var(--line); border-left:3px solid #3a4657; min-height:46px; align-content:center}
+.ticker b{font-size:12.5px; font-weight:640; letter-spacing:-.005em}
+.ticker span{font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ticker.good{border-left-color:var(--green)} .ticker.good b{color:#a9f2cc}
+.ticker.miss{border-left-color:var(--red)} .ticker.miss b{color:#ffb3aa}
+.ticker.assess{border-left-color:var(--violet)} .ticker.assess b{color:#c9c6ff}
+.ticker.flashin{animation:tickin .3s ease}
+@keyframes tickin{from{transform:translateY(-4px); opacity:.35}to{transform:none; opacity:1}}
+.log{flex:1; min-height:44px; overflow-y:auto; display:grid; gap:4px; align-content:start; border-top:1px solid var(--line); padding-top:8px; scrollbar-width:none}
+.log::-webkit-scrollbar{display:none}
+.lrow{display:grid; grid-template-columns:40px 1fr; gap:8px; font-size:11px; color:#9aa3b0; line-height:1.35}
+.lrow .lt{font-family:var(--mono); font-size:10.5px; color:#5f6875}
+.lrow.good .lx{color:#8fd9b3} .lrow.miss .lx{color:#e79b93} .lrow.assess .lx{color:#a9a6e8}
+
+@media (max-height:640px){
+  .clock{font-size:24px}
+  .goal b{font-size:21px}
+  .rrole{font-size:11.5px}
+  .footthint{display:none}
+  h1{font-size:32px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="start" class="screen">
+    <div class="kicker">Larpathon 2026 &middot; a game about a real day</div>
+    <h1>Placement<br /><em>Season</em></h1>
+    <p class="lede">It is 9 AM. You are a final-year engineering student, and today is one more day of applications. The queue refills faster than you can clear it.</p>
+    <ul class="rules">
+      <li><i class="dot g"></i><span><b>Clear roles before their deadline.</b> Every application costs 18 energy and 20 minutes.</span></li>
+      <li><i class="dot r"></i><span><b>Rejections land without warning.</b> Each one takes a bite out of morale.</span></li>
+      <li><i class="dot v"></i><span><b>Assessments open and close.</b> Sitting one blocks applications until it is done.</span></li>
+      <li><i class="dot"></i><span><b>Sleep refills energy.</b> The day does not stop for it.</span></li>
+    </ul>
+    <button id="startBtn" class="primary" type="button">Start the day</button>
+    <p class="fine">One run takes about three minutes. Close 10 opportunities before midnight without morale hitting zero.</p>
+    <p class="sig">Built by Dhiraj Dahale for Larpathon 2026.</p>
+  </section>
+
+  <section id="game" class="screen hidden">
+    <header class="hud">
+      <div class="hud-top">
+        <div class="clock"><span id="clock">09:00</span><small id="timeLeft">15h 00m left in the day</small></div>
+        <div class="goal"><span>Opportunities closed</span><b><span id="score">0</span><i> / 10</i></b></div>
+      </div>
+      <div class="meters">
+        <div class="meter" id="energyMeter">
+          <div class="mlabel"><span>Energy</span><b id="energyVal">100</b></div>
+          <div class="track"><i id="energyBar"></i></div>
+        </div>
+        <div class="meter" id="moraleMeter">
+          <div class="mlabel"><span>Morale</span><b id="moraleVal">100</b></div>
+          <div class="track"><i id="moraleBar"></i></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="ticker" id="ticker"><b id="tickTitle">Day started</b><span id="tickSub">Three roles are open. Clear the one that closes first.</span></div>
+
+    <div class="main">
+      <div id="assessWrap"></div>
+      <div class="secthead"><span>Application queue</span><span id="queueCount">3 roles</span></div>
+      <div class="queue" id="queue"></div>
+      <div class="secthead"><span>Today</span><span id="logCount"></span></div>
+      <div class="log" id="log"></div>
+    </div>
+
+    <div class="actions">
+      <button class="act" id="chaiBtn" type="button"><b>Chai break</b><span>+morale &middot; 30 min</span></button>
+      <button class="act" id="sleepBtn" type="button"><b>Sleep</b><span>energy full &middot; 3 hours</span></button>
+    </div>
+  </section>
+
+  <section id="end" class="screen hidden">
+    <div class="verdict" id="verdict">day over</div>
+    <h2 id="endTitle">The day ran out</h2>
+    <p class="endline" id="endLine"></p>
+    <div class="stats" id="stats"></div>
+    <button id="againBtn" class="primary" type="button">Play again</button>
+    <p class="fine">Placement Season &middot; Larpathon 2026 &middot; Dhiraj Dahale</p>
+  </section>
+
+  <div id="flash"></div>
+</div>
+<script>
+(function(){
+'use strict';
+
+/* ---------- config ---------- */
+var CFG = {
+  dayStart: 9*60,          // 09:00
+  dayEnd: 24*60,           // midnight
+  msPerGameMin: 200,       // 1 real second = 5 game minutes, a full day is 3 minutes
+  applyCost: 18, applyMinutes: 20,
+  breakMinutes: 30, sleepMinutes: 180,
+  target: 10, queueSize: 3,
+  rejectMorale: 6, missRoleMorale: 6, missAssessMorale: 14,
+  sitBlockMs: 6000
+};
+
+/* ---------- real companies from one placement season ---------- */
+var ROLES = [
+  ['ReliaQuest','Software Engineer Intern','\u20b925k/mo',0],
+  ['Infanion','Python Developer Intern','\u20b920k/mo',0],
+  ['OneAssure','Backend Intern','\u20b920k/mo',0],
+  ['Predikt','Data Science Intern','\u20b918k/mo',0],
+  ['Zyno AI','Software Engineer','\u20b94.8 LPA',0],
+  ['Crustdata','Founding ML Engineer','\u20b975k/mo',1],
+  ['TransUnion','Associate Software Engineer','\u20b99 LPA',0],
+  ['LSEG','Associate Engineer','\u20b98 LPA',0],
+  ['Duck Creek','Associate Software Engineer','\u20b99 LPA',0],
+  ['Razorpay','AI Builder Intern','\u20b975k/mo',1],
+  ['Jio','Software Development Engineer I','\u20b912 LPA',0],
+  ['Khel Club','Forward Deployed Engineer Intern','\u20b915k/mo',0],
+  ['MECNTEC','Full Stack Developer Intern','\u20b915k/mo',0],
+  ['RSVR Technologies','ReactJS Intern','\u20b920k/mo',0],
+  ['Buckspan','Deployment Engineer Intern','\u20b920k/mo',0],
+  ['SwitchYourVendor','Mobile App Intern','\u20b918k/mo',0],
+  ['Parsewave','Unreal Developer Intern','$600/mo',0],
+  ['Qubixo','ML Intern','\u20b920k/mo',0],
+  ['Primenumbers','Data Engineering Intern','\u20b950k/mo',1],
+  ['Secfix','Backend Engineer','$20k/yr',0],
+  ['Motorola Solutions','Data Infrastructure Intern','\u20b930k/mo',0],
+  ['Citi','Programmer Analyst','\u20b99 LPA',0],
+  ['InvestKode','Founding Engineer Intern','\u20b920k/mo',0],
+  ['Callzo','Software Engineer Intern','\u20b922k/mo',0],
+  ['BXP','AWS DevOps Intern','\u20b916k/mo',0],
+  ['Big Vision Investing','Web Developer Intern','\u20b915k/mo',0],
+  ['Elip','SDE Intern','\u20b975k/mo',1],
+  ['Vaultedge','Python Development Intern','\u20b927k/mo',0],
+  ['NexaBridge','Solutions Engineer','\u20b93 LPA',0],
+  ['Quick Coin','Full Stack Developer','\u20b95 LPA',0],
+  ['DataVinci','Data Analyst Intern','\u20b920k/mo',0],
+  ['Skipto AI','AI Intern','\u20b920k/mo',0],
+  ['Simpli','Web Development Intern','\u20b915k/mo',0],
+  ['ImmunitoAI','ML Intern','\u20b950k/mo',1],
+  ['GoStudio','AI Intern','\u20b920k/mo',0],
+  ['Isocode Labs','Developer Intern','\u20b925k/mo',0]
+];
+
+var ASSESS_DEFS = [
+  {at: 11*60,       name:'Amazon SDE Intern \u00b7 online assessment', detail:'100 min \u00b7 webcam proctored', cost:25, minutes:90},
+  {at: 13*60+40,    name:'Internshala video interview',               detail:'10 min \u00b7 one attempt',     cost:15, minutes:60},
+  {at: 16*60+20,    name:'PinHire \u00b7 webhook build task',         detail:'timed \u00b7 one attempt',      cost:22, minutes:75}
+];
+
+var REJECTERS = ['Zyno AI','TransUnion','LSEG','Duck Creek','Citi','Motorola Solutions','Secfix','Jio','Razorpay','Emergent','Aptos','NewStreet','Khel Club','MECNTEC','Vaultedge','Quick Coin','Desnor','Genesis','Elip','Scaler','Qubixo','Primenumbers','InvestKode','Callzo','BXP','Big Vision Investing','Isocode Labs','ImmunitoAI','GoStudio','iion','Indrashikha','AITAINMENT','Alphashots','Creative Squad','Hexaware'];
+var REJECT_SUBS = ['No reply needed.','Automated mail, 3:41 AM.','Position filled internally.','They moved ahead with other candidates.','Seen. No reply needed.','Application closed.'];
+
+/* ---------- seeded rng so a demo run can be replayed ---------- */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+var params = new URLSearchParams(location.search);
+var seedParam = params.get('seed');
+var rng = mulberry32(seedParam ? (parseInt(seedParam,10)||7) : (Date.now() % 100000));
+function rand(a,b){ return a + rng()*(b-a); }
+function pick(arr){ return arr[Math.floor(rng()*arr.length)]; }
+
+/* ---------- tiny audio ---------- */
+var actx = null, muted = false;
+function audio(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx = null; } } return actx; }
+function beep(freq, dur, type, gain){
+  if(muted) return;
+  var a = audio(); if(!a) return;
+  try{
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.value = 0; o.connect(g); g.connect(a.destination);
+    var t = a.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain || 0.05, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.12));
+    o.start(t); o.stop(t + (dur || 0.12) + 0.02);
+  }catch(e){}
+}
+
+/* ---------- helpers ---------- */
+function el(id){ return document.getElementById(id); }
+function pad(n){ n = Math.floor(n); return (n<10?'0':'') + n; }
+function fmtClock(mins){
+  var m = Math.floor(mins) % (24*60);
+  if(Math.floor(mins) >= 24*60) m = 0;
+  return pad(m/60) + ':' + pad(m%60);
+}
+function fmtLeft(mins){
+  var m = Math.max(0, Math.floor(mins));
+  if(m >= 60) return Math.floor(m/60) + 'h ' + pad(m%60) + 'm';
+  return m + 'm';
+}
+var LOG = [];
+function toast(title, sub, kind){
+  var tk = el('ticker');
+  if(tk){
+    tk.className = 'ticker' + (kind ? ' ' + kind : '');
+    el('tickTitle').textContent = title;
+    el('tickSub').textContent = sub || '';
+    tk.classList.remove('flashin'); void tk.offsetWidth; tk.classList.add('flashin');
+  }
+  if(S && S.phase === 'playing'){
+    LOG.unshift({ t: fmtClock(S.clock), title: title, sub: sub || '', kind: kind || '' });
+    if(LOG.length > 30) LOG.pop();
+    S.logDirty = true;
+  }
+}
+function flash(){
+  var f = el('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  document.body.classList.add('hit');
+  setTimeout(function(){ document.body.classList.remove('hit'); }, 340);
+}
+function plusAt(x, y, text){
+  var p = document.createElement('div');
+  p.className = 'plus'; p.textContent = text;
+  p.style.left = x + 'px'; p.style.top = y + 'px';
+  document.body.appendChild(p);
+  setTimeout(function(){ if(p.parentNode) p.parentNode.removeChild(p); }, 900);
+}
+
+/* ---------- state ---------- */
+var S = null;
+
+function freshState(){
+  return {
+    phase:'start', clock:CFG.dayStart, energy:100, morale:100, closed:0,
+    rejections:0, rolesMissed:0, assessSat:0, assessMissed:0,
+    roles:[], nextId:1, dirty:true,
+    sitting:false, sitUntil:0, sitStart:0, sitDur:CFG.sitBlockMs,
+    breaks:0, sleeps:0, nextRejectAt:0, lastTs:0,
+    assessQueue: ASSESS_DEFS.map(function(d){ return {def:d, fired:false}; }),
+    active:null
+  };
+}
+
+function openRoles(){ return S.roles.filter(function(r){ return r.state === 'open'; }); }
+
+function makeRole(){
+  var open = openRoles();
+  var pool = ROLES.filter(function(r){
+    for(var i=0;i<open.length;i++){ if(open[i].company === r[0]) return false; }
+    return true;
+  });
+  var pickRow = pool.length ? pool[Math.floor(rng()*pool.length)] : ROLES[Math.floor(rng()*ROLES.length)];
+  var lead = rand(38, 105);
+  return {
+    id: S.nextId++, company: pickRow[0], role: pickRow[1], pay: pickRow[2], star: !!pickRow[3],
+    deadline: Math.min(CFG.dayEnd - 2, S.clock + lead), state:'open'
+  };
+}
+
+function ensureQueue(){
+  var guard = 0;
+  while(S.roles.filter(function(r){ return r.state !== 'expired'; }).length < CFG.queueSize && guard++ < 8){
+    S.roles.push(makeRole());
+  }
+  S.dirty = true;
+}
+
+function advance(mins){
+  S.clock = Math.min(CFG.dayEnd, S.clock + mins);
+  checkRoles();
+  checkAssess();
+}
+
+/* ---------- actions ---------- */
+function applyRole(role){
+  if(!S || S.phase !== 'playing' || S.sitting || role.state !== 'open') return;
+  if(S.energy < CFG.applyCost){
+    toast('Too tired to apply', 'Sleep to get your energy back', 'miss');
+    beep(160, .12, 'sine', .04);
+    return;
+  }
+  role.state = 'applying';
+  S.energy -= CFG.applyCost;
+  S.closed += 1;
+  S.morale = Math.min(100, S.morale + (role.star ? 3 : 1));
+
+  var card = document.querySelector('.role[data-id="' + role.id + '"]');
+  if(card){
+    var btn = card.querySelector('.apply');
+    if(btn){ var b = btn.getBoundingClientRect(); plusAt(b.left + b.width/2, b.top, '+1'); }
+    var stamp = document.createElement('div'); stamp.className = 'stamp'; stamp.textContent = 'APPLIED';
+    card.appendChild(stamp);
+    card.classList.add('applied');
+  }
+  beep(760, .06, 'sine', .05);
+  setTimeout(function(){ beep(1180, .07, 'sine', .04); }, 70);
+
+  toast('Applied', role.company + ' \u00b7 ' + role.role, 'good');
+  advance(CFG.applyMinutes);
+
+  setTimeout(function(){
+    S.roles = S.roles.filter(function(r){ return r.id !== role.id; });
+    ensureQueue();
+  }, 480);
+}
+
+function chai(){
+  if(!S || S.phase !== 'playing' || S.sitting) return;
+  var gain = Math.max(4, 12 - S.breaks * 3);
+  S.morale = Math.min(100, S.morale + gain);
+  S.breaks += 1;
+  advance(CFG.breakMinutes);
+  toast('Chai break', 'Morale +' + gain + '. Thirty minutes gone.', 'good');
+  beep(520, .09, 'sine', .045);
+}
+
+function sleepNow(){
+  if(!S || S.phase !== 'playing' || S.sitting) return;
+  S.energy = 100;
+  S.morale = Math.min(100, S.morale + 6);
+  S.sleeps += 1;
+  advance(CFG.sleepMinutes);
+  toast('Slept three hours', 'Energy full. The day kept moving.', 'good');
+  beep(320, .16, 'sine', .05);
+}
+
+function sitAssessment(){
+  if(!S || S.phase !== 'playing' || S.sitting || !S.active) return;
+  var a = S.active;
+  if(a.state !== 'open') return;
+  if(S.energy < a.def.cost){
+    toast('Not enough energy', 'Sleep first, then sit it', 'miss');
+    return;
+  }
+  S.energy -= a.def.cost;
+  a.state = 'sitting';
+  S.sitting = true;
+  S.sitStart = performance.now();
+  S.sitUntil = S.sitStart + CFG.sitBlockMs;
+  S.dirty = true;
+  advance(a.def.minutes);
+  beep(600, .08, 'square', .035);
+}
+
+function finishSit(){
+  var a = S.active;
+  S.sitting = false;
+  if(!a || a.state !== 'sitting') return;
+  a.state = 'done';
+  S.closed += 1;
+  S.assessSat += 1;
+  S.morale = Math.min(100, S.morale + 8);
+  S.active = null;
+  S.dirty = true;
+  toast('Assessment cleared', a.def.name + ' \u00b7 +1 opportunity', 'good');
+  beep(880, .08, 'sine', .05);
+  setTimeout(function(){ beep(1320, .1, 'sine', .04); }, 90);
+}
+
+/* ---------- world checks ---------- */
+function checkRoles(){
+  var i, r, expired = [];
+  for(i=0;i<S.roles.length;i++){
+    r = S.roles[i];
+    if(r.state === 'open' && S.clock >= r.deadline){ expired.push(r); }
+  }
+  for(i=0;i<expired.length;i++){
+    r = expired[i];
+    r.state = 'expired';
+    S.rolesMissed += 1;
+    S.morale -= CFG.missRoleMorale;
+    var card = document.querySelector('.role[data-id="' + r.id + '"]');
+    if(card) card.classList.add('gone');
+    toast('Deadline passed', r.company + ' \u00b7 ' + r.role, 'miss');
+    (function(id){
+      setTimeout(function(){
+        S.roles = S.roles.filter(function(x){ return x.id !== id; });
+        ensureQueue();
+      }, 400);
+    })(r.id);
+  }
+  if(expired.length) S.dirty = true;
+}
+
+function checkAssess(){
+  var i, q, a;
+  for(i=0;i<S.assessQueue.length;i++){
+    q = S.assessQueue[i];
+    if(!q.fired && S.clock >= q.def.at){
+      if(S.active && S.active.state === 'open'){ continue; }   // one at a time
+      q.fired = true;
+      S.active = { def:q.def, deadline: Math.min(CFG.dayEnd, S.clock + rand(55, 85)), state:'open' };
+      S.dirty = true;
+      toast('Assessment opened', q.def.name, 'assess');
+      beep(700, .1, 'triangle', .04);
+    }
+  }
+  a = S.active;
+  if(a && a.state === 'open' && S.clock >= a.deadline){
+    a.state = 'missed';
+    S.assessMissed += 1;
+    S.morale -= CFG.missAssessMorale;
+    toast('Assessment closed', 'You never sat it. Morale -14.', 'miss');
+    S.active = null;
+    S.dirty = true;
+    flash();
+  }
+}
+
+function landRejection(){
+  var co = pick(REJECTERS);
+  S.rejections += 1;
+  S.morale -= CFG.rejectMorale;
+  toast('Rejected \u2014 ' + co, pick(REJECT_SUBS), 'miss');
+  flash();
+  beep(190, .16, 'sawtooth', .045);
+}
+
+/* ---------- rendering ---------- */
+function renderHUD(){
+  el('clock').textContent = fmtClock(S.clock);
+  el('timeLeft').textContent = fmtLeft(CFG.dayEnd - S.clock) + ' left in the day';
+  el('energyVal').textContent = Math.round(S.energy);
+  el('moraleVal').textContent = Math.round(S.morale);
+  el('energyBar').style.width = Math.max(0, Math.min(100, S.energy)) + '%';
+  el('moraleBar').style.width = Math.max(0, Math.min(100, S.morale)) + '%';
+  el('score').textContent = S.closed;
+  el('energyMeter').classList.toggle('low', S.energy < 40);
+  el('moraleMeter').classList.toggle('low', S.morale < 45);
+  el('moraleMeter').classList.toggle('crit', S.morale < 25);
+}
+
+function renderQueue(){
+  var q = el('queue');
+  q.innerHTML = '';
+  var open = openRoles();
+  el('queueCount').textContent = open.length + (open.length === 1 ? ' role' : ' roles');
+  open.forEach(function(r){
+    var card = document.createElement('article');
+    card.className = 'role' + (r.star ? ' star' : '');
+    card.setAttribute('data-id', String(r.id));
+
+    var top = document.createElement('div'); top.className = 'rtop';
+    var co = document.createElement('span'); co.className = 'co'; co.textContent = r.company;
+    var pay = document.createElement('span'); pay.className = 'pay'; pay.textContent = r.pay;
+    top.appendChild(co); top.appendChild(pay);
+
+    var rl = document.createElement('div'); rl.className = 'rrole'; rl.textContent = r.role;
+
+    var foot = document.createElement('div'); foot.className = 'rfoot';
+    var dl = document.createElement('span'); dl.className = 'dl';
+    dl.appendChild(document.createTextNode('closes '));
+    var b = document.createElement('b'); b.textContent = fmtClock(r.deadline); dl.appendChild(b);
+    var rem = document.createElement('span'); rem.className = 'rem'; dl.appendChild(rem);
+    var btn = document.createElement('button'); btn.className = 'apply'; btn.type = 'button';
+    btn.appendChild(document.createTextNode('Apply'));
+    var cost = document.createElement('span'); cost.className = 'cost'; cost.textContent = '\u221218'; btn.appendChild(cost);
+    btn.addEventListener('click', function(){ applyRole(r); });
+    foot.appendChild(dl); foot.appendChild(btn);
+
+    card.appendChild(top); card.appendChild(rl); card.appendChild(foot);
+    q.appendChild(card);
+  });
+}
+
+function updateCards(){
+  var cards = document.querySelectorAll('.role');
+  for(var i=0;i<cards.length;i++){
+    var id = parseInt(cards[i].getAttribute('data-id'), 10);
+    var r = null, j;
+    for(j=0;j<S.roles.length;j++){ if(S.roles[j].id === id){ r = S.roles[j]; break; } }
+    if(!r) continue;
+    var mins = Math.max(0, r.deadline - S.clock);
+    cards[i].classList.toggle('soon', mins < 40 && mins >= 16);
+    cards[i].classList.toggle('urgent', mins < 16);
+    var rem = cards[i].querySelector('.rem');
+    if(rem) rem.textContent = ' \u00b7 ' + Math.round(mins) + 'm';
+    var btn = cards[i].querySelector('.apply');
+    if(btn) btn.disabled = S.sitting || S.energy < CFG.applyCost;
+  }
+}
+
+function renderAssess(force){
+  var w = el('assessWrap');
+  var a = S.active;
+  if(!a){
+    if(w.childNodes.length){ w.innerHTML = ''; S.ui.assessKey = ''; S.ui.aclock = null; S.ui.sitBtn = null; S.ui.sitFill = null; }
+    return;
+  }
+  var key = a.def.name + '|' + a.state;
+  if(force || S.ui.assessKey !== key){
+    S.ui.assessKey = key;
+    w.innerHTML = '';
+    var box = document.createElement('div'); box.className = 'assess' + (a.state === 'sitting' ? ' sitting' : '');
+    if(a.state === 'open'){
+      var top = document.createElement('div'); top.className = 'atop';
+      var nm = document.createElement('span'); nm.className = 'aname'; nm.textContent = a.def.name;
+      top.appendChild(nm);
+      var det = document.createElement('div'); det.className = 'adet';
+      det.textContent = a.def.detail + ' \u00b7 ' + a.def.cost + ' energy \u00b7 ' + a.def.minutes + ' min';
+      var bot = document.createElement('div'); bot.className = 'abot';
+      var cl = document.createElement('span'); cl.className = 'aclock';
+      var btn = document.createElement('button'); btn.className = 'sit'; btn.type = 'button'; btn.textContent = 'Sit it now';
+      btn.addEventListener('click', sitAssessment);
+      bot.appendChild(cl); bot.appendChild(btn);
+      box.appendChild(top); box.appendChild(det); box.appendChild(bot);
+      S.ui.aclock = cl; S.ui.sitBtn = btn; S.ui.assessBox = box; S.ui.sitFill = null;
+    } else {
+      var lbl = document.createElement('div'); lbl.className = 'lbl'; lbl.textContent = 'Assessment in progress';
+      var nm2 = document.createElement('div'); nm2.className = 'aname'; nm2.textContent = a.def.name;
+      var bar = document.createElement('div'); bar.className = 'sitbar';
+      var fill = document.createElement('i'); bar.appendChild(fill);
+      var note2 = document.createElement('div'); note2.className = 'blocknote'; note2.textContent = 'Applications are blocked until it ends.';
+      box.appendChild(lbl); box.appendChild(nm2); box.appendChild(bar); box.appendChild(note2);
+      S.ui.sitFill = fill; S.ui.assessBox = box; S.ui.aclock = null; S.ui.sitBtn = null;
+    }
+    w.appendChild(box);
+  }
+  if(a.state === 'open' && S.ui.aclock){
+    var mins = Math.max(0, a.deadline - S.clock);
+    S.ui.aclock.textContent = 'closes ' + fmtClock(a.deadline) + ' \u00b7 ' + Math.round(mins) + 'm';
+    if(S.ui.assessBox) S.ui.assessBox.classList.toggle('hot', mins < 20);
+    if(S.ui.sitBtn) S.ui.sitBtn.disabled = S.energy < a.def.cost;
+  }
+  if(a.state === 'sitting' && S.ui.sitFill){
+    var p = Math.min(1, (performance.now() - S.sitStart) / S.sitDur);
+    S.ui.sitFill.style.width = (p * 100).toFixed(1) + '%';
+  }
+}
+
+function renderLog(){
+  var box = el('log');
+  box.innerHTML = '';
+  var n = Math.min(LOG.length, 14);
+  for(var i=0;i<n;i++){
+    var e = LOG[i];
+    var row = document.createElement('div');
+    row.className = 'lrow' + (e.kind ? ' ' + e.kind : '');
+    var t = document.createElement('span'); t.className = 'lt'; t.textContent = e.t;
+    var x = document.createElement('span'); x.className = 'lx';
+    x.textContent = e.title + (e.sub ? ' \u00b7 ' + e.sub : '');
+    row.appendChild(t); row.appendChild(x);
+    box.appendChild(row);
+  }
+  var lc = el('logCount');
+  if(lc) lc.textContent = LOG.length ? LOG.length + (LOG.length === 1 ? ' entry' : ' entries') : '';
+}
+
+function render(force){
+  if(!S || !S.ui) return;
+  renderHUD();
+  if(S.dirty || force){ renderQueue(); S.dirty = false; }
+  if(S.logDirty || force){ renderLog(); S.logDirty = false; }
+  renderAssess(force);
+  updateCards();
+  var chaiBtn = el('chaiBtn');
+  chaiBtn.disabled = S.sitting;
+  el('sleepBtn').disabled = S.sitting;
+  var gain = Math.max(4, 12 - S.breaks * 3);
+  var sub = chaiBtn.querySelector('span');
+  if(sub) sub.textContent = '+morale ' + gain + ' \u00b7 30 min';
+}
+
+/* ---------- loop ---------- */
+function tick(ts){
+  if(!S || S.phase !== 'playing') return;
+  var dt = Math.min(140, (ts - S.lastTs) || 16);
+  S.lastTs = ts;
+  S.clock = Math.min(CFG.dayEnd, S.clock + dt / CFG.msPerGameMin);
+
+  checkRoles();
+  checkAssess();
+  if(S.sitting && ts >= S.sitUntil) finishSit();
+  if(ts >= S.nextRejectAt){ landRejection(); S.nextRejectAt = ts + rand(14000, 22000); }
+
+  render();
+  if(S.morale <= 0){ endGame('burnout'); return; }
+  if(S.clock >= CFG.dayEnd){ endGame('day'); return; }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- end ---------- */
+function endGame(kind){
+  if(S.phase === 'end') return;
+  S.phase = 'end';
+  var win = kind === 'day' && S.closed >= CFG.target;
+  el('game').classList.add('hidden');
+  el('end').classList.remove('hidden');
+
+  var v = el('verdict');
+  v.className = 'verdict ' + (win ? 'win' : 'lose');
+  v.textContent = kind === 'burnout' ? 'burnt out at ' + fmtClock(S.clock) : 'midnight';
+
+  el('endTitle').textContent = kind === 'burnout'
+    ? 'Morale hit zero'
+    : (win ? 'You made it through the day' : 'The day ran out');
+
+  var line;
+  if(kind === 'burnout'){
+    line = 'You closed ' + S.closed + ' opportunities before the day took you out at ' + fmtClock(S.clock) + '. The queue was still full.';
+  } else if(win){
+    line = S.closed + ' opportunities closed by midnight, ' + S.rejections + ' rejections absorbed. Nothing dramatic, nothing broken. Tomorrow the queue refills.';
+  } else {
+    line = 'You closed ' + S.closed + ' of ' + CFG.target + '. ' + S.rolesMissed + ' roles closed while you were still deciding.';
+  }
+  el('endLine').textContent = line;
+
+  var stats = [
+    ['Opportunities closed', S.closed, S.closed >= CFG.target ? 'ok' : 'bad'],
+    ['Rejections', S.rejections, ''],
+    ['Roles missed', S.rolesMissed, S.rolesMissed ? 'bad' : ''],
+    ['Assessments sat', S.assessSat, S.assessSat ? 'ok' : ''],
+    ['Assessments missed', S.assessMissed, S.assessMissed ? 'bad' : '']
+  ];
+  var box = el('stats');
+  box.innerHTML = '';
+  stats.forEach(function(row){
+    var d = document.createElement('div');
+    d.className = 'stat' + (row[2] ? ' ' + row[2] : '');
+    var s = document.createElement('span'); s.textContent = row[0];
+    var b = document.createElement('b'); b.textContent = row[1];
+    d.appendChild(s); d.appendChild(b); box.appendChild(d);
+  });
+  beep(win ? 660 : 220, .3, 'sine', .05);
+}
+
+/* ---------- start ---------- */
+function startGame(){
+  S = freshState();
+  S.ui = {};
+  S.phase = 'playing';
+  LOG.length = 0;
+  S.logDirty = true;
+  ensureQueue();
+  el('start').classList.add('hidden');
+  el('end').classList.add('hidden');
+  el('game').classList.remove('hidden');
+  el('assessWrap').innerHTML = '';
+  var tk = el('ticker');
+  if(tk){ tk.className = 'ticker'; el('tickTitle').textContent = 'Day started'; el('tickSub').textContent = 'Three roles are open. Clear the one that closes first.'; }
+  S.lastTs = performance.now();
+  S.nextRejectAt = S.lastTs + rand(7000, 11000);
+  render(true);
+  requestAnimationFrame(tick);
+}
+
+el('startBtn').addEventListener('click', function(){ audio(); startGame(); });
+el('againBtn').addEventListener('click', startGame);
+el('chaiBtn').addEventListener('click', chai);
+el('sleepBtn').addEventListener('click', sleepNow);
+
+/* hook for scripted demo runs */
+window.PS = {
+  start: startGame,
+  state: function(){ return S; },
+  roles: openRoles,
+  applySoonest: function(){
+    var open = openRoles().slice().sort(function(a,b){ return a.deadline - b.deadline; });
+    if(open.length) applyRole(open[0]);
+    return open.length ? open[0].company : null;
+  },
+  chai: chai, sleep: sleepNow, sit: sitAssessment
+};
+
+if(params.get('auto') === '1'){
+  startGame();
+  setInterval(function(){
+    if(!S || S.phase !== 'playing') return;
+    if(S.active && S.active.state === 'open' && (S.active.deadline - S.clock) < 60 && S.energy >= S.active.def.cost){ sitAssessment(); return; }
+    if(S.energy < 34){ sleepNow(); return; }
+    if(S.morale < 46){ chai(); return; }
+    window.PS.applySoonest();
+  }, 1900);
+}
+})();
+</script>
+</body>
+</html>
