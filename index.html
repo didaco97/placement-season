@@ -1,15 +1,210 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Placement Season</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0; url=index%20(5).html">
-<style>html,body{margin:0;height:100%;background:#0d1014;color:#e9e5dd;font-family:system-ui,sans-serif}
-a{color:#6ee7a8}p{padding:24px}</style>
+<meta name="description" content="Walk your campus on the day of the drive: check your laptop, apply at the placement cell, sit the assessment, get the form signed, face the interview." />
+<meta name="theme-color" content="#0d1014" />
+<style>
+:root{
+  --bg:#0d1014; --panel:rgba(16,21,28,.94); --line:#2b3546; --ink:#e9e5dd;
+  --muted:#8d97a6; --green:#6ee7a8; --amber:#f5b843; --red:#ef5f52; --violet:#8f8df2;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent}
+canvas{display:block}
+#app{position:fixed;inset:0}
+.hidden{display:none !important}
+
+/* hud */
+#hud{position:absolute;left:0;right:0;top:0;padding:14px 14px 0;display:flex;justify-content:space-between;gap:12px;pointer-events:none;z-index:10}
+#objective{max-width:60%;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:9px;padding:8px 11px}
+#objective b{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:3px}
+#objective span{font-size:13px;line-height:1.35;color:#dcd6ca}
+#counters{display:flex;gap:6px}
+.cnt{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 9px;text-align:center;min-width:52px}
+.cnt i{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-style:normal}
+.cnt b{font-family:var(--mono);font-size:15px;font-weight:600}
+.cnt.on{border-color:#2f4a3c} .cnt.on b{color:var(--green)}
+
+/* crosshair + prompt */
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.72);box-shadow:0 0 0 1px rgba(0,0,0,.5);z-index:9;pointer-events:none}
+#prompt{position:absolute;left:50%;top:60%;transform:translate(-50%,-100%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-size:13px;color:#dcd6ca;z-index:11;white-space:nowrap;cursor:pointer;display:none;box-shadow:0 12px 26px rgba(0,0,0,.45)}
+#prompt::after{content:'';position:absolute;left:50%;bottom:-6px;width:11px;height:11px;margin-left:-6px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+#prompt.pop{animation:ppop .17s cubic-bezier(.2,.9,.3,1.35)}
+@keyframes ppop{from{transform:translate(-50%,-100%) scale(.72);opacity:.25}to{transform:translate(-50%,-100%) scale(1);opacity:1}}
+#prompt kbd{font-family:var(--mono);background:#e9e5dd;color:#0d1014;border-radius:4px;padding:1px 5px;font-size:11px;margin-right:6px}
+
+/* notification */
+#notif{position:absolute;right:14px;top:96px;width:min(330px,84vw);background:#0f1a16;border:1px solid #24503c;border-radius:12px;padding:10px 12px;z-index:12;
+  box-shadow:0 18px 40px rgba(0,0,0,.5);transform:translateX(120%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#notif.show{transform:none}
+#notif .wa{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#57d68f;margin-bottom:5px}
+#notif .wa i{width:7px;height:7px;border-radius:50%;background:#57d68f;display:inline-block}
+#notif b{display:block;font-size:13.5px;margin-bottom:2px}
+#notif span{font-size:12px;color:#a9b6ad;line-height:1.4}
+
+/* dialog */
+#dialog{position:absolute;left:0;right:0;bottom:0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));z-index:20}
+#dialog .box{max-width:640px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+#dialog h3{margin:0 0 6px;font-family:var(--serif);font-weight:400;font-size:19px;letter-spacing:-.01em}
+#dialog p{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:#c8c2b6}
+#dialog .opts{display:grid;gap:7px}
+#dialog button{text-align:left;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#1a212b;color:var(--ink);font-size:13px;font-family:inherit;cursor:pointer}
+#dialog button:hover{background:#212a36}
+#dialog button.good{border-color:#2f4a3c;color:#a9f2cc}
+#dialog button.bad{border-color:#5a3129;color:#ffb3aa}
+
+/* assessment */
+#assess{position:absolute;inset:0;background:rgba(8,10,14,.92);z-index:25;display:flex;align-items:center;justify-content:center;padding:16px}
+#assess .card{width:min(620px,100%);background:#111721;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+#assess .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+#assess .top span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#assess .top b{font-family:var(--mono);font-size:13px;color:var(--amber)}
+#assess .q{font-size:15px;line-height:1.45;margin-bottom:12px}
+#assess .opts{display:grid;gap:8px}
+#assess button{text-align:left;padding:11px 13px;border-radius:9px;border:1px solid var(--line);background:#1a212b;color:var(--ink);font-size:13.5px;font-family:inherit;cursor:pointer}
+#assess button:hover{background:#212a36}
+
+/* end */
+#end{position:absolute;inset:0;background:radial-gradient(900px 600px at 50% 0%, #17222f 0%, #0b0e12 70%);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}
+#end .card{width:min(560px,100%)}
+#end .kick{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
+#end h2{font-family:var(--serif);font-weight:400;font-size:clamp(26px,7vw,38px);line-height:1.1;margin:0 0 10px;letter-spacing:-.01em}
+#end p{font-size:13.5px;line-height:1.5;color:#c3bdaf;margin:0 0 14px}
+#end .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+#end .st{background:#151a21;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+#end .st span{display:block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+#end .st b{font-family:var(--mono);font-size:18px;font-weight:500}
+#end .st.ok b{color:var(--green)} #end .st.bad b{color:var(--red)}
+#end button{width:100%;padding:14px;border-radius:11px;background:var(--ink);color:#0d1014;font-weight:650;font-size:15px;border:0;font-family:inherit;cursor:pointer}
+
+/* start */
+#start{position:absolute;inset:0;background:radial-gradient(1000px 700px at 50% 10%, #1b2431 0%, #0b0e12 68%);z-index:35;display:flex;align-items:center;justify-content:center;padding:22px}
+#start .card{width:min(560px,100%)}
+#start .kick{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+#start h1{font-family:var(--serif);font-weight:400;font-size:clamp(32px,10vw,50px);line-height:1.02;margin:0 0 12px;letter-spacing:-.01em}
+#start h1 em{font-style:italic;color:var(--amber)}
+#start p{font-size:14px;line-height:1.55;color:#c8c2b6;margin:0 0 12px}
+#start ul{margin:0 0 16px;padding-left:18px;font-size:13px;line-height:1.6;color:#b9b3a7}
+#start button{width:100%;padding:15px;border-radius:11px;background:var(--ink);color:#0d1014;font-weight:650;font-size:15px;border:0;font-family:inherit;cursor:pointer}
+#start .fine{font-family:var(--mono);font-size:10.5px;color:#6f7887;margin-top:12px;line-height:1.6}
+
+/* touch */
+#touch{position:absolute;inset:0;z-index:8;display:none}
+#stick{position:absolute;left:16px;bottom:16px;width:92px;height:92px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);opacity:0;transition:opacity .18s ease}
+body.stick-on #stick{opacity:.6}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.28)}
+#look{position:absolute;right:0;top:0;width:60%;height:100%}
+#tapUse{position:absolute;right:18px;bottom:20px;width:68px;height:68px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-family:var(--mono);font-size:11px;letter-spacing:.1em}
+body.touch #touch{display:block}
+
+/* vignette */
+#app::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:6;
+  background:radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 52%, rgba(4,8,12,.38) 100%)}
+
+/* minimap */
+#minimap{position:absolute;left:14px;bottom:14px;width:154px;height:154px;z-index:10;
+  border-radius:12px;border:1px solid var(--line);background:rgba(13,17,23,.82);
+  box-shadow:0 10px 24px rgba(0,0,0,.4);pointer-events:none}
+
+@media (max-width: 640px){
+  #hud{padding:8px 8px 0;gap:5px;align-items:flex-start}
+  #objective{max-width:50%;padding:5px 7px;border-radius:8px}
+  #objective b{font-size:7.5px;letter-spacing:.1em;margin-bottom:2px}
+  #objective span{font-size:10.5px;line-height:1.25}
+  #counters{gap:3px;flex:0 0 auto}
+  .cnt{min-width:0;padding:3px 5px;border-radius:6px}
+  .cnt i{font-size:6.5px;letter-spacing:.06em} .cnt b{font-size:11px}
+  #minimap{width:86px;height:86px;left:10px;bottom:118px;top:auto;border-radius:10px}
+  #prompt{font-size:11.5px;padding:6px 9px;border-radius:8px}
+}
+@media (max-height: 520px){
+  #minimap{width:80px;height:80px}
+  #objective span{font-size:10.5px}
+}
+</style>
 </head>
 <body>
-<script>location.replace("index%20(5).html");</script>
-<p>Opening <a href="index%20(5).html">Placement Season</a>.</p>
+<div id="app">
+  <div id="hud">
+    <div id="objective"><b>Objective</b><span id="objText">Check your laptop in the hostel room.</span></div>
+    <div id="counters">
+      <div class="cnt" id="cntApply"><i>Applied</i><b>0</b></div>
+      <div class="cnt" id="cntTest"><i>Test</i><b>–</b></div>
+      <div class="cnt" id="cntSign"><i>Signed</i><b>–</b></div>
+    </div>
+  </div>
+  <div id="cross"></div>
+  <div id="prompt"><kbd>E</kbd><span id="promptText">Use</span></div>
+  <div id="notif"><div class="wa"><i></i>WhatsApp &middot; Placement Cell</div><b id="notifTitle"></b><span id="notifBody"></span></div>
+  <div id="dialog" class="hidden"><div class="box"><h3 id="dlgTitle"></h3><p id="dlgText"></p><div class="opts" id="dlgOpts"></div></div></div>
+  <div id="assess" class="hidden"><div class="card">
+    <div class="top"><span id="aProg">Question 1 of 5</span><b id="aTimer">1:30</b></div>
+    <div class="q" id="aQ"></div>
+    <div class="opts" id="aOpts"></div>
+  </div></div>
+  <div id="end" class="hidden"><div class="card">
+    <div class="kick" id="endKick">Day over</div>
+    <h2 id="endTitle"></h2>
+    <p id="endLine"></p>
+    <div class="stats" id="endStats"></div>
+    <button id="againBtn" type="button">Walk the day again</button>
+  </div></div>
+  <div id="start"><div class="card">
+    <div class="kick">Larpathon 2026 &middot; a game about a real day</div>
+    <h1>Placement<br><em>Season</em></h1>
+    <p>Your campus on the morning of the drive. The hostel, the placement cell, the classroom, the department office and the interview room, all a short walk apart.</p>
+    <ul>
+      <li><b>WASD</b> to walk, mouse to look, <b>E</b> to use what you are facing.</li>
+      <li>On a phone: left thumb to walk, drag the right side to look, tap <b>USE</b>.</li>
+      <li>One day. One drive. Do the four things a placement season actually asks of you.</li>
+    </ul>
+    <button id="startBtn" type="button">Step out</button>
+    <div class="fine">Runs in the browser, no install. Built by Dhiraj Dahale for Larpathon 2026.</div>
+  </div></div>
+  <canvas id="minimap" width="308" height="308"></canvas>
+  <div id="touch">
+    <div id="stick"><div id="knob"></div></div>
+    <div id="look"></div>
+    <button id="tapUse" type="button">USE</button>
+  </div>
+</div>
+<script>
+/* Three.js loads from a CDN, with fallbacks, then the game boots. */
+(function(){
+  var srcs = [
+    'https://unpkg.com/three@0.128.0/build/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
+  ];
+  var i = 0;
+  function boot(){
+    var s = document.createElement('script');
+    s.src = 'game.js';
+    s.onerror = function(){
+      document.getElementById('startBtn').textContent = 'Could not load game.js';
+    };
+    document.body.appendChild(s);
+  }
+  function tryNext(){
+    if (i >= srcs.length){
+      var b = document.getElementById('startBtn');
+      if (b){ b.textContent = 'Three.js could not load - check your connection'; }
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = srcs[i++];
+    s.onload = function(){ if (window.THREE) boot(); else tryNext(); };
+    s.onerror = tryNext;
+    document.head.appendChild(s);
+  }
+  tryNext();
+})();
+</script>
 </body>
 </html>
