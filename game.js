@@ -498,6 +498,16 @@ function person(x, z, yaw, kind, opts){
     box(0x2f3b4a, 0.26, 0.24, 0.1, 0.16, 1.02, -0.19);
     box(0x2f3b4a, 0.06, 0.4, 0.05, -0.1, 1.16, -0.16);
   }
+  /* sleeve cuffs and shoe soles */
+  box(isProf ? 0xdfe3e8 : 0xd7e2ef, 0.145, 0.06, 0.165, -0.33, 0.87, 0);
+  box(isProf ? 0xdfe3e8 : 0xd7e2ef, 0.145, 0.06, 0.165, 0.33, 0.87, 0);
+  box(0x0b0d11, 0.21, 0.03, 0.31, -0.12, 0.015, 0.04);
+  box(0x0b0d11, 0.21, 0.03, 0.31, 0.12, 0.015, 0.04);
+  /* lanyard with an ID card, the placement-drive uniform */
+  box(0x2b3a4d, 0.05, 0.26, 0.02, -0.09, 1.26, 0.16);
+  box(0x2b3a4d, 0.05, 0.26, 0.02, 0.09, 1.26, 0.16);
+  box(0xf2f4f6, 0.15, 0.1, 0.02, 0, 1.06, 0.165);
+  box(isProf ? 0x8a1f2a : 0x1f4e8a, 0.15, 0.02, 0.021, 0, 1.095, 0.166);
   g.position.set(x, 0.08, z); g.rotation.y = yaw || 0;
   scene.add(g);
   var nm = opts2.name || '';
