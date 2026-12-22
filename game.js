@@ -410,19 +410,30 @@ var CAST = [
   { name:'The One Who Got Placed' },
   { name:'First Bench Frontbencher' }
 ];
+var PLAYER_NAME = '';
+try { PLAYER_NAME = (localStorage.getItem('ps3d.name') || '').trim().slice(0, 14); } catch(e){ PLAYER_NAME = ''; }
+function resolveLine(t){
+  if(PLAYER_NAME){
+    return t.replace(/\{n\}/g, PLAYER_NAME);
+  }
+  var s = t.replace(/\s*\{n\}\s*/g, ' ');
+  s = s.replace(/\s+([,.!?])/g, '$1').replace(/^\s*[,.]\s*/, '').replace(/\s{2,}/g, ' ').trim();
+  if(!s) s = 'Hi.';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 var GREETINGS = {
-  'Junior Michael Jackson': ['Hee-hee, Dhiraj.', 'Dhiraj, watch the feet.', 'Moonwalk, Dhiraj?'],
-  'Johnny Sins': ['Morning, Dhiraj.', 'Dhiraj! Big fan.', 'Stay clean, Dhiraj.'],
-  'Sharma Ji Ka Beta': ['Dhiraj, Sharma ji ka beta got placed.', 'You should study, Dhiraj.', 'My son wakes at 4, Dhiraj.'],
-  'Roll Number One': ['Hi Dhiraj, attendance?', 'Dhiraj, you are late.', 'Roll call, Dhiraj.'],
-  'Chai Break Champ': ['Chai, Dhiraj?', 'Dhiraj, one cutting?', 'Five minutes, Dhiraj.'],
-  'Attendance Bunk': ['Shh, Dhiraj.', 'Dhiraj, cover for me.', 'Not here, Dhiraj.'],
-  'Placement Uncle': ['Beta, Dhiraj, any news?', 'Dhiraj, package kitna?', 'Apply everywhere, Dhiraj.'],
-  'HOD Sahab': ['Dhiraj. Sign here.', 'Yes, Dhiraj?', 'Make it quick, Dhiraj.'],
-  'Panel Member No. 3': ['Sit, Dhiraj.', 'Dhiraj, tell me about yourself.', 'Any questions, Dhiraj?'],
-  'Professor Full Marks': ['Dhiraj, marks are marks.', 'Good, Dhiraj.', 'Next, Dhiraj.'],
-  'The One Who Got Placed': ['Dhiraj, I got placed.', 'Dhiraj, 12 LPA.', 'Dhiraj, dream company.'],
-  'First Bench Frontbencher': ['Dhiraj, notes?', 'Dhiraj, page 42.', 'Shh, Dhiraj.']
+  'Junior Michael Jackson': ['Hee-hee, {n}.', '{n}, watch the feet.', 'Moonwalk, {n}?'],
+  'Johnny Sins': ['Morning, {n}.', '{n}! Big fan.', 'Stay clean, {n}.'],
+  'Sharma Ji Ka Beta': ['{n}, Sharma ji ka beta got placed.', 'You should study, {n}.', 'My son wakes at 4, {n}.'],
+  'Roll Number One': ['Hi {n}, attendance?', '{n}, you are late.', 'Roll call, {n}.'],
+  'Chai Break Champ': ['Chai, {n}?', '{n}, one cutting?', 'Five minutes, {n}.'],
+  'Attendance Bunk': ['Shh, {n}.', '{n}, cover for me.', 'Not here, {n}.'],
+  'Placement Uncle': ['Beta, {n}, any news?', '{n}, package kitna?', 'Apply everywhere, {n}.'],
+  'HOD Sahab': ['{n}. Sign here.', 'Yes, {n}?', 'Make it quick, {n}.'],
+  'Panel Member No. 3': ['Sit, {n}.', '{n}, tell me about yourself.', 'Any questions, {n}?'],
+  'Professor Full Marks': ['{n}, marks are marks.', 'Good, {n}.', 'Next, {n}.'],
+  'The One Who Got Placed': ['{n}, I got placed.', '{n}, 12 LPA.', '{n}, dream company.'],
+  'First Bench Frontbencher': ['{n}, notes?', '{n}, page 42.', 'Shh, {n}.']
 };
 function makeTag(text, color){
   var W = 512, H = 96;
@@ -524,7 +535,7 @@ function person(x, z, yaw, kind, opts){
     tag = makeSprite(makeTag(nm), 1.15, 0.216);
     tag.position.set(0, 2.1, 0);
     g.add(tag);
-    var lines = GREETINGS[nm] || ['Hi, Dhiraj.'];
+    var lines = GREETINGS[nm] || ['Hi, {n}.'];
     var line = lines[Math.floor(Math.random()*lines.length)];
     bubble = makeSprite(makeTag(line, 'rgba(18,42,32,0.94)'), 1.55, 0.29);
     bubble.position.set(0, 2.46, 0);
@@ -533,7 +544,7 @@ function person(x, z, yaw, kind, opts){
     g.add(bubble);
   }
   npcs.push({ g:g, legs:legs, arms:arms, body:bodyMeshes, phase:Math.random()*6.28, path:null,
-              name:nm, tag:tag, bubble:bubble, bubbleT:0, greet:0,
+              name:nm, tag:tag, bubble:bubble, line:line, bubbleT:0, greet:0,
               backwards:!!opts2.backwards, baseYaw:(yaw||0), moon:0 });
   return g;
 }
@@ -661,6 +672,17 @@ function updateLabels(){
     var cur = m.material.opacity === undefined ? 1 : m.material.opacity;
     m.material.opacity = cur + (want - cur) * 0.25;
     m.visible = m.material.opacity > 0.14;
+  }
+}
+
+function applyPlayerName(name){
+  PLAYER_NAME = (name || '').trim().slice(0, 14);
+  for(var i=0;i<npcs.length;i++){
+    var n = npcs[i];
+    if(!n.bubble || !n.line) continue;
+    if(n.bubble.material.map && n.bubble.material.map.dispose) n.bubble.material.map.dispose();
+    n.bubble.material.map = makeTag(resolveLine(n.line), 'rgba(18,42,32,0.94)');
+    n.bubble.material.needsUpdate = true;
   }
 }
 
@@ -1444,7 +1466,13 @@ window.addEventListener('resize', function(){
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+var nameField = el('playerName');
+try { nameField.value = localStorage.getItem('ps3d.name') || ''; } catch(e){}
+nameField.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); el('startBtn').click(); } });
 el('startBtn').addEventListener('click', function(){
+  var raw = (nameField.value || '').replace(/[<>&]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+  try { localStorage.setItem('ps3d.name', raw); } catch(e){}
+  applyPlayerName(raw);
   el('start').classList.add('hidden');
   state = 'play';
   counters();
@@ -1454,7 +1482,7 @@ el('startBtn').addEventListener('click', function(){
 });
 el('againBtn').addEventListener('click', function(){ location.reload(); });
 
-window.PS3D = { npcs:npcs, scene:scene, player:player, G:G, state:function(){ return state; }, go:function(x,z,yaw){ player.x=x; player.z=z; if(yaw!==undefined) player.yaw=yaw; }, target:function(){ return currentTarget ? currentTarget.userData.action : null; }, use:useCurrent, set:function(k,v){ G[k]=v; } };
+window.PS3D = { applyPlayerName:applyPlayerName, npcs:npcs, scene:scene, player:player, G:G, state:function(){ return state; }, go:function(x,z,yaw){ player.x=x; player.z=z; if(yaw!==undefined) player.yaw=yaw; }, target:function(){ return currentTarget ? currentTarget.userData.action : null; }, use:useCurrent, set:function(k,v){ G[k]=v; } };
 counters();
 frame();
 })();
