@@ -39,13 +39,13 @@ The end screen keeps honest counters and one line built from what you actually d
 
 Plainly: there are no puzzles.
 
-There are five assessment questions (speed, ratio, a data structure, a number series, percentages) and three interview questions. Both sets are fixed, and every answer is checked against a fixed correct option in plain JavaScript in the page. Nothing is generated at runtime, nothing is graded by a model, and there is no server to check anything. You can read the whole thing in `index.html`.
+There are five assessment questions (speed, ratio, a data structure, a number series, percentages) and three interview questions. Both sets are fixed, and every answer is checked against a fixed correct option in plain JavaScript in the page. Nothing is generated at runtime, nothing is graded by a model, and there is no server to check anything. You can read the whole thing in `index.html` and `game.js`.
 
 ## The free models used
 
 None.
 
-There is no model, no API call, and no key anywhere in the client. The game is hand-written JavaScript with Three.js r128 (MIT) inlined into the single HTML file, so it runs offline once loaded. The voxel textures are pixel textures drawn on a canvas at runtime, not downloaded images. Every string in the game was written by hand. The panel's questions are spoken with the browser's own speech synthesis, which is part of the browser, not a network service.
+There is no model, no API call, and no key anywhere in the client. The game is hand-written JavaScript in `index.html` and `game.js`. Three.js r128 (MIT) is fetched from a CDN on first load, with fallbacks (unpkg, jsDelivr, cdnjs), so the page needs a network connection the first time it opens; every game asset after that is generated in the browser. The voxel textures are pixel textures drawn on a canvas at runtime, not downloaded images. Every string in the game was written by hand. The panel's questions are spoken with the browser's own speech synthesis, which is part of the browser, not a network service.
 
 ## Known limits
 
@@ -60,4 +60,4 @@ There is no model, no API call, and no key anywhere in the client. The game is h
 
 Dhiraj Dahale, for Larpathon 2026.
 
-Three.js r128 is inlined into the page under the MIT licence. Everything else in the file, the world, the controls, the rooms, the assessment, the interview and the end screen, is hand-written.
+Three.js r128 is loaded from a CDN under the MIT licence. Everything else in the file, the world, the controls, the rooms, the assessment, the interview and the end screen, is hand-written.
