@@ -2,7 +2,7 @@
 
 **A first-person voxel game about one morning of an engineering campus placement drive.**
 
-[Play it now](https://rasputin.live/) · Built solo by Dhiraj Dahale for Larpathon 2026
+[Play it now](https://rasputin.live/) · [Watch the demo video](https://youtube.com/shorts/rll1i6vQIGU?si=A1Pu-4zGcPHGINbM) · Built solo by Dhiraj Dahale for Larpathon 2026
 
 ![Placement Season](thumb.png)
 
