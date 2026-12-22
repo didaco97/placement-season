@@ -224,7 +224,18 @@ function wallRun(mat, ax, az, bx, bz, h, gapAt, windows){
       if(Math.abs(c - gapAt) < best){ best = Math.abs(c - gapAt); gapIdx = i; }
     }
   }
-  var runSeg = null;
+  var runSeg = null, runStartGap = false;
+  function flush(seg, padStart, padEnd){
+    var horiz = seg[0] !== seg[2];
+    var a1, a2;
+    if(horiz){
+      a1 = Math.min(seg[0], seg[2]) - padStart; a2 = Math.max(seg[0], seg[2]) + padEnd;
+      colliders.push({ x1:a1, z1:Math.min(seg[1], seg[3]) - 0.55, x2:a2, z2:Math.max(seg[1], seg[3]) + 0.55 });
+    } else {
+      a1 = Math.min(seg[1], seg[3]) - padStart; a2 = Math.max(seg[1], seg[3]) + padEnd;
+      colliders.push({ x1:Math.min(seg[0], seg[2]) - 0.55, z1:a1, x2:Math.max(seg[0], seg[2]) + 0.55, z2:a2 });
+    }
+  }
   for(i=0;i<=len;i++){
     var x = ax + dx*i, z = az + dz*i;
     var inGap = gapIdx >= 0 && (i === gapIdx || i === gapIdx + 1);
@@ -233,21 +244,17 @@ function wallRun(mat, ax, az, bx, bz, h, gapAt, windows){
         var win = windows && (y === 1 || y === 2) && (i % 5 === 2 || i % 5 === 3);
         block(win ? 'glass' : mat, x, y, z);
       }
-      if(runSeg === null) runSeg = [x, z, x, z];
+      if(runSeg === null){ runSeg = [x, z, x, z]; runStartGap = (gapIdx >= 0 && i === gapIdx + 2); }
       else { runSeg[2] = x; runSeg[3] = z; }
     } else {
       if(runSeg !== null){
-        colliders.push({ x1:Math.min(runSeg[0],runSeg[2])-0.55, z1:Math.min(runSeg[1],runSeg[3])-0.55,
-                         x2:Math.max(runSeg[0],runSeg[2])+0.55, z2:Math.max(runSeg[1],runSeg[3])+0.55 });
+        flush(runSeg, runStartGap ? 0.1 : 0.55, 0.1);
         runSeg = null;
       }
       block(mat, x, h-1, z);
     }
   }
-  if(runSeg !== null){
-    colliders.push({ x1:Math.min(runSeg[0],runSeg[2])-0.55, z1:Math.min(runSeg[1],runSeg[3])-0.55,
-                     x2:Math.max(runSeg[0],runSeg[2])+0.55, z2:Math.max(runSeg[1],runSeg[3])+0.55 });
-  }
+  if(runSeg !== null) flush(runSeg, runStartGap ? 0.1 : 0.55, 0.55);
 }
 
 function room(mat, x1, z1, x2, z2, door, h, floorMat){
@@ -539,8 +546,10 @@ function updateNPCs(dt){
   dt = dt || 0.016;
   for(var i=0;i<npcs.length;i++){
     var n = npcs[i];
+    var pdx = player.x - n.g.position.x, pdz = player.z - n.g.position.z;
+    var pd = Math.sqrt(pdx*pdx + pdz*pdz);
     /* walk cycle */
-    if(n.path){
+    if(n.path && pd > 1.25){
       n.moon += dt * (n.backwards ? 4.2 : 5.2);
       var sw = Math.sin(n.moon) * 0.55;
       if(n.legs){ n.legs[0].rotation.x = sw; n.legs[1].rotation.x = -sw; }
@@ -577,10 +586,14 @@ function updateNPCs(dt){
       } else { n.bubble.visible = false; }
     }
     /* keep the camera out of a torso: nudge away, then fade the body at point blank */
-    if(d < 0.72 && d > 0.0001){
-      var push = (0.72 - d) * Math.min(1, dt * 14);
-      var nx = player.x + (dx / d) * push, nz = player.z + (dz / d) * push;
-      if(!collide(nx, nz)){ player.x = nx; player.z = nz; }
+    if(d < 0.8 && d > 0.0001){
+      var need = 0.8 - d;
+      var ux = dx / d, uz = dz / d;
+      var okX = !collide(player.x + ux * need, player.z);
+      var okZ = !collideZ(player.z + uz * need);
+      if(okX && okZ){ player.x += ux * need; player.z += uz * need; }
+      else if(okX){ player.x += ux * need; }
+      else if(okZ){ player.z += uz * need; }
     }
     if(n.body){
       var bodyA = d < 0.95 ? 0 : (d < 1.75 ? (d - 0.95) / 0.8 : 1);
@@ -759,9 +772,9 @@ person(-21.0, 17.6, Math.PI, 'prof', { name:'HOD Sahab' });
 person(17.2, 2.4, 0, 'student', { name:'Roll Number One' });
 person(15.4, 6.2, Math.PI*0.5, 'student', { name:'Placement Uncle' });
 person(19.6, 6.4, -Math.PI*0.5, 'student', { name:'Sharma Ji Ka Beta' });
-person(14.6, 18.6, Math.PI, 'student', { name:'First Bench Frontbencher' });
-person(17.2, 18.6, Math.PI, 'student', { name:'Attendance Bunk' });
-person(19.8, 18.6, Math.PI, 'student', { name:'Chai Break Champ' });
+person(22.4, 14.6, -Math.PI*0.5, 'student', { name:'First Bench Frontbencher' });
+person(22.4, 18.0, -Math.PI*0.5, 'student', { name:'Attendance Bunk' });
+person(22.4, 21.4, -Math.PI*0.5, 'student', { name:'Chai Break Champ' });
 person(-1.0, 49.0, 0, 'prof', { name:'Panel Member No. 3' });
 person(-4.0, 41.6, 0, 'student', { name:'The One Who Got Placed' });
 walker(-2.2, 8, 0, 'student', -2.2, 4, -2.2, 14, 0.05, { name:'Junior Michael Jackson', backwards:true });
@@ -1420,7 +1433,7 @@ el('startBtn').addEventListener('click', function(){
 });
 el('againBtn').addEventListener('click', function(){ location.reload(); });
 
-window.PS3D = { npcs:npcs, scene:scene, player:player, G:G, state:function(){ return state; }, go:function(x,z,yaw){ player.x=x; player.z=z; if(yaw!==undefined) player.yaw=yaw; }, target:function(){ return currentTarget ? currentTarget.userData.action : null; }, use:useCurrent, set:function(k,v){ G[k]=v; } };
+window.PS3D = { colliders:colliders, collide:collide, collideZ:collideZ, npcs:npcs, scene:scene, player:player, G:G, state:function(){ return state; }, go:function(x,z,yaw){ player.x=x; player.z=z; if(yaw!==undefined) player.yaw=yaw; }, target:function(){ return currentTarget ? currentTarget.userData.action : null; }, use:useCurrent, set:function(k,v){ G[k]=v; } };
 counters();
 frame();
 })();
