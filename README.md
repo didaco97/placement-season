@@ -1,63 +1,114 @@
 # Placement Season
 
-A first-person voxel game about one morning of an engineering campus placement drive. Built for Larpathon 2026 by Dhiraj Dahale.
+**A first-person voxel game about one morning of an engineering campus placement drive.**
 
-**Play:** https://didaco97.github.io/placement-season/
+[Play it now](https://rasputin.live/) · Built solo by Dhiraj Dahale for Larpathon 2026
+
+![Placement Season](thumb.png)
+
+---
 
 ## What it is
 
-You wake up in your hostel room. Your laptop has a WhatsApp message from the placement cell: the campus drive is live today. You walk out of the hostel, down the path, and through the four rooms a drive actually asks you to stand in.
+You wake up in your hostel room. Your laptop has a message from the placement cell: the drive is live today. You walk out, down the path, and through the four rooms a drive actually asks you to stand in.
 
-- **Hostel room.** The laptop, the notification, the decision to go.
-- **Placement cell.** The clerk's desk. You apply.
-- **Classroom.** The assessment: five questions, 90 seconds, one sitting.
-- **Department office.** The professor signs your attendance form.
-- **Interview room.** Three questions from the panel.
+It is about four minutes long. It runs in the browser. It is one static page.
 
-One file. No build step. No network calls at runtime. WASD and the mouse on a laptop, thumb and drag on a phone. About four minutes to walk the whole day.
+## The joke
 
-## The twist
+Placement season is not a boss fight. It is a queue that refills, a form that is not signed yet, and a walk between two buildings while a clock you cannot see is running.
 
-Most games about placements are a queue you clear on a menu. This one is a place you have to walk through. Nothing happens until you are physically in the room, facing the thing, and you press use: the laptop, the clerk's desk, the exam desk, the professor's chair, the interview chair.
+So the game keeps the walking in. Nothing happens from a menu. You have to be in the room, facing the thing, and press use: the laptop, the clerk's desk, the exam desk, the professor's chair, the interview chair. The assessment starts its own 90-second clock while you are standing in the classroom. The professor will not sign a form you have not filled in. The panel asks what the panel asks.
 
-The day is mostly walking, waiting, and finding the right room, and the game keeps that in instead of cutting it. The assessment closes on its own clock while you are still standing in the classroom. The professor does not sign a form you have not filled in. The panel asks what the panel asks.
+The end screen does not flatter you. It keeps the counters you earned and names the step you missed.
 
-## How it is scored
+## How to play
 
-Three counters sit at the top of the screen the whole time: **Applied**, **Test**, **Signed**. The interview score is revealed at the end.
+**Laptop:** `W A S D` to walk, mouse to look (click once to capture the pointer), `E` to use whatever you are facing, `Esc` to close a dialog.
 
-You make it through the drive when all four hold:
+**Phone:** thumbstick on the left to walk, drag on the right to look, tap the prompt to use.
+
+### The objective chain
+
+A line at the top of the screen always tells you the next thing. In order:
+
+1. **Hostel room.** Check your laptop.
+2. **Placement cell.** Walk there and sign the register.
+3. **Placement cell terminal.** Apply before 1 PM.
+4. **Classroom.** Sit the assessment: five questions, 90 seconds, one sitting.
+5. **Department office.** Take the attendance form and get it signed.
+6. **Interview room.** Face the panel: three questions.
+
+### What counts as getting through
+
+Three counters stay on screen the whole run: **Applied**, **Test**, **Signed**. The interview score is revealed at the end.
+
+You make it through the day when all four hold:
 
 - you applied at the placement cell
-- the assessment score is 3 or more out of 5
-- the attendance form is signed
-- the interview score is 2 or more out of 3
+- you scored 3 or more out of 5 on the assessment
+- your attendance form was signed
+- you scored 2 or more out of 3 in the interview
 
-The end screen keeps honest counters and one line built from what you actually did, so a missed step is named: the form went unsigned, the assessment score was under the cut, you never got the application in.
+Miss one and the end screen names it: the form went unsigned, the score was under the cut, the application never went in.
 
-## How the puzzles are checked
+## What it is built with, and what it is not
 
-Plainly: there are no puzzles.
+This matters for a Larpathon entry, so here it is plainly.
 
-There are five assessment questions (speed, ratio, a data structure, a number series, percentages) and three interview questions. Both sets are fixed, and every answer is checked against a fixed correct option in plain JavaScript in the page. Nothing is generated at runtime, nothing is graded by a model, and there is no server to check anything. You can read the whole thing in `index.html` and `game.js`.
+**No models. No API calls. No keys. No server.**
 
-## The free models used
+- The five assessment questions and the three interview questions are fixed in the source. Every answer is checked against a fixed correct option in plain JavaScript in the page. Nothing is generated at runtime and nothing is graded by a model.
+- There is no backend. `index.html` and `game.js` are the whole game. You can read the answers yourself in `game.js`.
+- The world, the movement, the box collision, the interaction check that asks what you are facing, the timer, the dialog system, the HUD, the minimap and the end screen are hand-written JavaScript.
+- **Three.js r128** (MIT) is loaded from a CDN on first load, with fallbacks (unpkg, jsDelivr, cdnjs). That is the only third-party dependency, and it is a renderer, not a service.
+- Every voxel texture is drawn on a canvas at runtime. No images are downloaded for the world.
+- The panel's questions are spoken with the browser's own speech synthesis, which ships with the browser rather than being a network service.
+- Every string in the game was written by hand.
 
-None.
+## Run it locally
 
-There is no model, no API call, and no key anywhere in the client. The game is hand-written JavaScript in `index.html` and `game.js`. Three.js r128 (MIT) is fetched from a CDN on first load, with fallbacks (unpkg, jsDelivr, cdnjs), so the page needs a network connection the first time it opens; every game asset after that is generated in the browser. The voxel textures are pixel textures drawn on a canvas at runtime, not downloaded images. Every string in the game was written by hand. The panel's questions are spoken with the browser's own speech synthesis, which is part of the browser, not a network service.
+Clone the repo and open `index.html` in a browser:
+
+```bash
+git clone https://github.com/didaco97/placement-season.git
+cd placement-season
+```
+
+Then either double-click `index.html`, or serve the folder:
+
+```bash
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+The first load needs a network connection, because Three.js comes from a CDN. After that, everything the game draws is generated in the browser. There is no build step, no install and no environment file.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Hostel room](shot-1-hostel.png) | ![Placement cell](shot-2-placement-cell.png) |
+| ![Assessment](shot-3-assessment.png) | ![Interview](shot-4-interview.png) |
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The page, the CSS, the HUD, the start screen and the touch controls |
+| `game.js` | The whole game: world, textures, movement, rooms, assessment, interview, end screen |
+| `thumb.png` | Poster |
+| `shot-1-hostel.png` … `shot-4-interview.png` | Screenshots from the current build |
+| `SUBMISSION.md` | The Devpost write-up |
 
 ## Known limits
 
 - No save. One sitting, about four minutes.
 - No jump, and collision is a simple box check, so you cannot climb on the furniture.
-- The five assessment questions and three interview questions are the same every run.
-- The panel voice depends on the browser. Chrome, Edge and Safari speak the questions; a browser without speech synthesis shows the text only.
-- Phone controls need a touch screen. On a phone the assessment options are the main thing that gets tight in portrait.
+- The assessment and interview questions are the same every run.
+- The panel's voice depends on the browser. Chrome, Edge and Safari speak the questions; a browser without speech synthesis shows the text only.
 - The campus is small on purpose: one hostel block, one path, four rooms. It is a day, not a map.
 
-## Built by
+## Credits
 
-Dhiraj Dahale, for Larpathon 2026.
-
-Three.js r128 is loaded from a CDN under the MIT licence. Everything else in the file, the world, the controls, the rooms, the assessment, the interview and the end screen, is hand-written.
+Built by Dhiraj Dahale for Larpathon 2026. Three.js r128 is used under the MIT licence. Everything else here is hand-written.
