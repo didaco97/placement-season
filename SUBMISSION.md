@@ -24,7 +24,7 @@ https://github.com/didaco97/placement-season
 
 ## Video
 
-(YouTube or Vimeo link goes here)
+https://youtube.com/shorts/rll1i6vQIGU?si=A1Pu-4zGcPHGINbM
 
 ## Thumbnail and gallery
 
